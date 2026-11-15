@@ -1,0 +1,262 @@
+﻿<div class="page-head">
+  <div class="title-block">
+    <h1>{{ 'dashboard.title' | t }}</h1>
+    <p class="page-subtitle">{{ 'dashboard.subtitle' | t }}</p>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn" (click)="load()" [disabled]="loading()">
+      <app-icon name="refresh" [size]="16" />
+      {{ 'common.refresh' | t }}
+    </button>
+    <a class="btn btn-primary" routerLink="/invoices/new">
+      <app-icon name="plus" [size]="16" />
+      {{ 'invoices.new' | t }}
+    </a>
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="grid grid-4">
+    @for (index of [1, 2, 3, 4]; track index) {
+      <div class="stat">
+        <div class="skeleton" style="height: 13px; width: 45%"></div>
+        <div class="skeleton" style="height: 26px; width: 70%"></div>
+        <div class="skeleton" style="height: 11px; width: 55%"></div>
+      </div>
+    }
+  </div>
+  <div class="card" style="margin-top: 1rem">
+    <div class="card-body">
+      <div class="skeleton" style="height: 250px"></div>
+    </div>
+  </div>
+} @else if (error()) {
+  <div class="card">
+    <div class="empty">
+      <app-icon name="alert" [size]="28" />
+      <strong>{{ 'common.error' | t }}</strong>
+      <span>{{ error() }}</span>
+      <button type="button" class="btn btn-sm" (click)="load()">{{ 'common.refresh' | t }}</button>
+    </div>
+  </div>
+} @else if (summary(); as s) {
+  <div class="grid grid-4">
+    <div class="stat">
+      <div class="stat-top">
+        <span class="stat-label">{{ 'dashboard.billed' | t }}</span>
+        <span class="stat-icon"><app-icon name="invoice" [size]="17" /></span>
+      </div>
+      <span class="stat-value">{{ money(s.billedAmount) }}</span>
+      <span class="stat-hint">{{ s.totalInvoices }} {{ 'reports.invoiceCount' | t }}</span>
+    </div>
+
+    <div class="stat">
+      <div class="stat-top">
+        <span class="stat-label">{{ 'dashboard.collected' | t }}</span>
+        <span class="stat-icon" style="background: var(--ok-soft); color: var(--ok)">
+          <app-icon name="wallet" [size]="17" />
+        </span>
+      </div>
+      <span class="stat-value">{{ money(s.collectedAmount) }}</span>
+      <span class="stat-hint up">
+        {{ 'dashboard.collectionRate' | t }} : {{ percent(s.collectionRate) }}
+      </span>
+    </div>
+
+    <div class="stat">
+      <div class="stat-top">
+        <span class="stat-label">{{ 'dashboard.outstanding' | t }}</span>
+        <span class="stat-icon" style="background: var(--danger-soft); color: var(--danger)">
+          <app-icon name="alert" [size]="17" />
+        </span>
+      </div>
+      <span class="stat-value">{{ money(s.outstandingAmount) }}</span>
+      <span class="stat-hint" [class.down]="s.overdueInvoices > 0">
+        {{ s.overdueInvoices }} {{ 'dashboard.overdue' | t }}
+      </span>
+    </div>
+
+    <div class="stat">
+      <div class="stat-top">
+        <span class="stat-label">{{ 'dashboard.penalties' | t }}</span>
+        <span class="stat-icon" style="background: var(--warn-soft); color: var(--warn)">
+          <app-icon name="clock" [size]="17" />
+        </span>
+      </div>
+      <span class="stat-value">{{ money(s.penaltyAmount) }}</span>
+      <span class="stat-hint">{{ 'dashboard.consumptionMonth' | t }} : {{ volume(s.consumptionCurrentMonth) }}</span>
+    </div>
+  </div>
+
+  <div class="grid grid-4" style="margin-top: 1rem">
+    <div class="stat">
+      <div class="stat-top">
+        <span class="stat-label">{{ 'dashboard.consumers' | t }}</span>
+        <span class="stat-icon"><app-icon name="users" [size]="16" /></span>
+      </div>
+      <span class="stat-value">{{ s.totalConsumers }}</span>
+      <span class="stat-hint">{{ s.activeConsumers }} {{ 'dashboard.activeConsumers' | t }}</span>
+    </div>
+    <div class="stat">
+      <div class="stat-top">
+        <span class="stat-label">{{ 'dashboard.meters' | t }}</span>
+        <span class="stat-icon"><app-icon name="gauge" [size]="16" /></span>
+      </div>
+      <span class="stat-value">{{ s.totalMeters }}</span>
+      <span class="stat-hint">{{ volume(s.totalConsumption) }} {{ 'common.total' | t }}</span>
+    </div>
+    <div class="stat">
+      <div class="stat-top">
+        <span class="stat-label">{{ 'dashboard.invoicesToPay' | t }}</span>
+        <span class="stat-icon" style="background: var(--warn-soft); color: var(--warn)">
+          <app-icon name="clock" [size]="16" />
+        </span>
+      </div>
+      <span class="stat-value">{{ s.invoicesToPay }}</span>
+      <span class="stat-hint">{{ 'dashboard.overdue' | t }} : {{ s.overdueInvoices }}</span>
+    </div>
+    <div class="stat">
+      <div class="stat-top">
+        <span class="stat-label">{{ 'dashboard.paid' | t }}</span>
+        <span class="stat-icon" style="background: var(--ok-soft); color: var(--ok)">
+          <app-icon name="check" [size]="16" />
+        </span>
+      </div>
+      <span class="stat-value">{{ s.paidInvoices }}</span>
+      <span class="stat-hint">{{ s.paidInvoices }} / {{ s.totalInvoices }}</span>
+    </div>
+  </div>
+
+  <div class="grid grid-main" style="margin-top: 1rem">
+    <div class="stack">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>{{ 'dashboard.trend' | t }}</h2>
+            <span class="sub">{{ 'dashboard.billed' | t }} Â· {{ 'dashboard.collected' | t }}</span>
+          </div>
+          <span class="chip">{{ 'dashboard.consumptionMonth' | t }} : {{ volume(s.consumptionCurrentMonth) }}</span>
+        </div>
+        <div class="card-body">
+          @if (s.monthlyTrend.length > 0) {
+            <app-trend-chart [labels]="labels()" [series]="series()" [formatAsMoney]="true" />
+          } @else {
+            <div class="empty">
+              <app-icon name="chart" [size]="26" />
+              <span>{{ 'dashboard.emptyTrend' | t }}</span>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>{{ 'dashboard.topConsumers' | t }}</h2>
+          <a class="btn btn-sm btn-ghost" routerLink="/reports">{{ 'nav.reports' | t }}</a>
+        </div>
+        <div class="table-scroll">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>{{ 'reports.consumer' | t }}</th>
+                <th class="num">{{ 'reports.consumption' | t }}</th>
+                <th class="num">{{ 'reports.billed' | t }}</th>
+                <th class="num">{{ 'reports.balance' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (consumer of s.topConsumers; track consumer.consumerId) {
+                <tr>
+                  <td>
+                    <a class="table-link" [routerLink]="['/consumers', consumer.consumerId]">
+                      {{ consumer.name }}
+                    </a>
+                    <div class="cell-sub">{{ consumer.code }}</div>
+                  </td>
+                  <td class="num">{{ volume(consumer.consumption) }}</td>
+                  <td class="num">{{ money(consumer.billedAmount) }}</td>
+                  <td class="num">
+                    <span class="money" [class.negative]="consumer.balance > 0">
+                      {{ money(consumer.balance) }}
+                    </span>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4">
+                    <div class="empty">{{ 'common.noData' | t }}</div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <div class="card-head">
+          <h2>{{ 'dashboard.statusBreakdown' | t }}</h2>
+        </div>
+        <div class="card-body">
+          <app-donut-chart [data]="donut()" [caption]="'reports.invoiceCount' | t" />
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>{{ 'dashboard.quickActions' | t }}</h2>
+        </div>
+        <div class="card-body" style="display: grid; gap: 0.5rem">
+          <a class="btn" routerLink="/consumers/new">
+            <app-icon name="users" [size]="16" /> {{ 'dashboard.newConsumer' | t }}
+          </a>
+          <a class="btn" routerLink="/readings">
+            <app-icon name="clipboard" [size]="16" /> {{ 'dashboard.newReading' | t }}
+          </a>
+          <a class="btn" routerLink="/payments">
+            <app-icon name="wallet" [size]="16" /> {{ 'dashboard.newPayment' | t }}
+          </a>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>{{ 'dashboard.overdueList' | t }}</h2>
+          <a class="btn btn-sm btn-ghost" routerLink="/invoices">{{ 'nav.invoices' | t }}</a>
+        </div>
+        <div class="card-body tight">
+          @if (overdue().length === 0) {
+            <div class="empty">
+              <app-icon name="check" [size]="24" />
+              <span>{{ 'common.noData' | t }}</span>
+            </div>
+          } @else {
+            <table class="table">
+              <tbody>
+                @for (invoice of overdue(); track invoice.id) {
+                  <tr>
+                    <td>
+                      <a class="table-link" [routerLink]="['/invoices', invoice.id]">
+                        {{ invoice.consumerName }}
+                      </a>
+                      <div class="cell-sub">
+                        {{ invoice.number }} Â· {{ 'invoices.dueDate' | t }} {{ invoice.dueDate | shortDate }}
+                      </div>
+                    </td>
+                    <td class="num">
+                      <span class="money negative">{{ invoice.balance | money }}</span>
+                      <div class="cell-sub">{{ invoice.daysOverdue }} {{ 'unit.days' | t }}</div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+}
+

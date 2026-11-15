@@ -1,0 +1,285 @@
+<div class="page-head">
+  <div class="title-block">
+    <a class="btn btn-sm btn-ghost" routerLink="/invoices" style="align-self: flex-start; margin-bottom: 0.35rem">
+      <app-icon name="chevronLeft" [size]="15" />
+      {{ 'invoices.title' | t }}
+    </a>
+    <h1>
+      {{ detail()?.number ?? ('invoices.noNumber' | t) }}
+      @if (detail(); as d) {
+        <span class="badge" [class]="'badge ' + statusTone(d.status)" style="vertical-align: middle; margin-left: 0.5rem">
+          {{ statusKey(d.status) | t }}
+        </span>
+      }
+    </h1>
+    <p class="page-subtitle">
+      @if (detail(); as d) {
+        {{ d.consumerName }} · {{ 'invoices.issueDate' | t }} {{ d.issueDate | shortDate }} ·
+        {{ 'invoices.dueDate' | t }} {{ d.dueDate | shortDate }}
+      }
+    </p>
+  </div>
+
+  @if (detail(); as d) {
+    <div class="page-actions">
+      @if (d.status === 'DRAFT') {
+        <a class="btn" [routerLink]="['/invoices', d.id, 'edit']">
+          <app-icon name="edit" [size]="16" /> {{ 'common.edit' | t }}
+        </a>
+        <button type="button" class="btn btn-primary" (click)="issue()">
+          <app-icon name="check" [size]="16" /> {{ 'invoices.issue' | t }}
+        </button>
+      }
+      @if (d.status === 'PENDING_PAYMENT' || d.status === 'OVERDUE') {
+        <a class="btn btn-primary" routerLink="/payments" [queryParams]="{ invoice: d.id }">
+          <app-icon name="wallet" [size]="16" /> {{ 'payments.new' | t }}
+        </a>
+      }
+      <button type="button" class="btn" (click)="print()">
+        <app-icon name="download" [size]="16" /> {{ 'common.print' | t }}
+      </button>
+      @if (d.status !== 'PAID' && d.status !== 'CANCELLED') {
+        <button type="button" class="btn btn-danger-ghost" (click)="cancel()">
+          <app-icon name="ban" [size]="16" /> {{ 'invoices.cancel' | t }}
+        </button>
+      }
+      @if (d.status === 'DRAFT' || d.status === 'CANCELLED') {
+        <button type="button" class="btn btn-danger-ghost" (click)="remove()">
+          <app-icon name="trash" [size]="16" /> {{ 'common.delete' | t }}
+        </button>
+      }
+    </div>
+  }
+</div>
+
+@if (loading()) {
+  <div class="card"><div class="card-body"><div class="skeleton" style="height: 220px"></div></div></div>
+} @else if (error()) {
+  <div class="card">
+    <div class="empty">
+      <app-icon name="alert" [size]="26" />
+      <strong>{{ 'common.error' | t }}</strong>
+      <span>{{ error() }}</span>
+    </div>
+  </div>
+} @else if (detail(); as d) {
+  <div class="grid grid-3">
+    <div class="stat">
+      <div class="stat-top">
+        <span class="stat-label">{{ 'invoices.total' | t }}</span>
+        <span class="stat-icon"><app-icon name="invoice" [size]="16" /></span>
+      </div>
+      <span class="stat-value">{{ d.totalAmount | money }}</span>
+      <span class="stat-hint">
+        {{ d.consumption | volume }} · {{ d.unitPrice | money }}/m³
+      </span>
+    </div>
+
+    <div class="stat">
+      <div class="stat-top">
+        <span class="stat-label">{{ 'invoices.paid' | t }}</span>
+        <span class="stat-icon" style="background: var(--ok-soft); color: var(--ok)">
+          <app-icon name="check" [size]="16" />
+        </span>
+      </div>
+      <span class="stat-value">{{ d.amountPaid | money }}</span>
+      <span class="stat-hint">{{ d.payments.length }} {{ 'invoices.payments' | t }}</span>
+    </div>
+
+    <div class="stat">
+      <div class="stat-top">
+        <span class="stat-label">{{ 'invoices.balance' | t }}</span>
+        <span class="stat-icon" style="background: var(--danger-soft); color: var(--danger)">
+          <app-icon name="wallet" [size]="16" />
+        </span>
+      </div>
+      <span class="stat-value" [style.color]="d.balance > 0 ? 'var(--danger)' : 'inherit'">
+        {{ d.balance | money }}
+      </span>
+      <span class="stat-hint">
+        @if (d.daysOverdue > 0) {
+          {{ d.daysOverdue }} {{ 'invoices.daysOverdue' | t }} · {{ d.penaltyPeriods }}
+          {{ 'invoices.penaltyPeriods' | t }} · {{ d.penaltyAmount | money }}
+        } @else {
+          {{ 'common.period' | t }} : {{ d.periodStart | shortDate }} → {{ d.periodEnd | shortDate }}
+        }
+      </span>
+    </div>
+  </div>
+
+  <div class="grid grid-main" style="margin-top: 1rem">
+    <div class="stack">
+      <section class="card">
+        <div class="card-head">
+          <h2>{{ 'invoices.lines' | t }}</h2>
+          <span class="sub">{{ d.status === 'DRAFT' ? ('invoices.statusDraft' | t) : d.number }}</span>
+        </div>
+        <div class="table-scroll">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>{{ 'invoices.lines' | t }}</th>
+                <th class="num">{{ 'common.quantity' | t }}</th>
+                <th class="num">{{ 'invoices.unitPrice' | t }}</th>
+                <th class="num">{{ 'common.amount' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of d.lines; track line.id) {
+                <tr>
+                  <td>{{ line.designation }}</td>
+                  <td class="num">{{ line.quantity | amount }}</td>
+                  <td class="num">{{ line.unitPrice | money }}</td>
+                  <td class="num strong">{{ line.amount | money }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4"><div class="empty">{{ 'common.noData' | t }}</div></td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="3" class="num muted">{{ 'invoices.subtotal' | t }}</td>
+                <td class="num">{{ d.subtotal | money }}</td>
+              </tr>
+              @if (d.taxAmount) {
+                <tr>
+                  <td colspan="3" class="num muted">{{ 'invoices.taxAmount' | t }}</td>
+                  <td class="num">{{ d.taxAmount | money }}</td>
+                </tr>
+              }
+              @if (d.penaltyAmount) {
+                <tr>
+                  <td colspan="3" class="num muted">
+                    {{ 'invoices.penalty' | t }} ({{ d.penaltyPeriods }} × {{ d.penaltyRate }} %)
+                  </td>
+                  <td class="num">{{ d.penaltyAmount | money }}</td>
+                </tr>
+              }
+              <tr>
+                <td colspan="3" class="num"><strong>{{ 'invoices.total' | t }}</strong></td>
+                <td class="num"><strong>{{ d.totalAmount + d.penaltyAmount | money }}</strong></td>
+              </tr>
+              @if (d.amountPaid) {
+                <tr>
+                  <td colspan="3" class="num muted">{{ 'invoices.paid' | t }}</td>
+                  <td class="num">− {{ d.amountPaid | money }}</td>
+                </tr>
+                <tr>
+                  <td colspan="3" class="num"><strong>{{ 'invoices.balance' | t }}</strong></td>
+                  <td class="num"><strong>{{ d.balance | money }}</strong></td>
+                </tr>
+              }
+            </tfoot>
+          </table>
+        </div>
+        @if (d.notes) {
+          <div class="card-body" style="border-top: 1px solid var(--border)">
+            <p class="small muted" style="margin: 0">{{ d.notes }}</p>
+          </div>
+        }
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>{{ 'invoices.payments' | t }}</h2>
+          @if (d.balance > 0 && d.status !== 'CANCELLED') {
+            <a class="btn btn-sm" routerLink="/payments" [queryParams]="{ invoice: d.id }">
+              <app-icon name="plus" [size]="15" /> {{ 'payments.new' | t }}
+            </a>
+          }
+        </div>
+        <div class="table-scroll">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>{{ 'payments.receipt' | t }}</th>
+                <th>{{ 'payments.date' | t }}</th>
+                <th>{{ 'payments.method' | t }}</th>
+                <th>{{ 'payments.reference' | t }}</th>
+                <th class="num">{{ 'common.amount' | t }}</th>
+                <th class="actions"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (payment of d.payments; track payment.id) {
+                <tr>
+                  <td class="mono strong">{{ payment.receiptNumber }}</td>
+                  <td>{{ payment.paymentDate | shortDate }}</td>
+                  <td>{{ paymentMethod(payment.method) | t }}</td>
+                  <td class="cell-sub">{{ payment.reference || '—' }}</td>
+                  <td class="num strong">{{ payment.amount | money }}</td>
+                  <td class="actions">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-ghost"
+                      (click)="downloadReceipt(payment.id, payment.receiptNumber)"
+                      [title]="'payments.print' | t"
+                    >
+                      <app-icon name="download" [size]="15" />
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6"><div class="empty">{{ 'payments.noPayments' | t }}</div></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <div class="card-head"><h2>{{ 'invoices.consumer' | t }}</h2></div>
+        <div class="card-body">
+          <p class="strong" style="margin: 0 0 0.15rem; font-size: 1.05rem">{{ d.consumerName }}</p>
+          <p class="small muted" style="margin: 0 0 0.5rem">{{ d.consumerCode }}</p>
+          <dl class="kv">
+            <dt>{{ 'consumers.phone' | t }}</dt>
+            <dd>{{ d.consumerPhone || '—' }}</dd>
+            <dt>{{ 'consumers.address' | t }}</dt>
+            <dd>{{ d.consumerAddress || '—' }}</dd>
+            <dt>{{ 'consumers.district' | t }}</dt>
+            <dd>{{ d.consumerDistrict || '—' }}</dd>
+            <dt>{{ 'meters.serialNumber' | t }}</dt>
+            <dd class="mono">{{ d.meterSerialNumber || '—' }}</dd>
+          </dl>
+          <a class="btn btn-sm btn-ghost" [routerLink]="['/consumers', d.consumerId]">
+            {{ 'common.details' | t }}
+            <app-icon name="chevronRight" [size]="15" />
+          </a>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>{{ 'common.details' | t }}</h2></div>
+        <div class="card-body">
+          <dl class="kv">
+            <dt>{{ 'invoices.issueDate' | t }}</dt>
+            <dd>{{ d.issueDate | shortDate }}</dd>
+            <dt>{{ 'invoices.dueDate' | t }}</dt>
+            <dd>{{ d.dueDate | shortDate }}</dd>
+            <dt>{{ 'common.period' | t }}</dt>
+            <dd>{{ d.periodStart | shortDate }} → {{ d.periodEnd | shortDate }}</dd>
+            <dt>{{ 'invoices.previousIndex' | t }}</dt>
+            <dd>{{ d.previousIndex | amount }}</dd>
+            <dt>{{ 'invoices.currentIndex' | t }}</dt>
+            <dd>{{ d.currentIndex | amount }}</dd>
+            <dt>{{ 'invoices.taxRate' | t }}</dt>
+            <dd>{{ d.taxRate }} %</dd>
+            <dt>{{ 'invoices.penaltyRate' | t }}</dt>
+            <dd>{{ d.penaltyRate }} % / {{ 'invoices.penaltyPeriods' | t }} {{ d.penaltyPeriods }}</dd>
+            <dt>{{ 'common.status' | t }}</dt>
+            <dd>
+              <span class="badge" [class]="'badge ' + statusTone(d.status)">{{ statusKey(d.status) | t }}</span>
+            </dd>
+          </dl>
+        </div>
+      </section>
+    </div>
+  </div>
+}

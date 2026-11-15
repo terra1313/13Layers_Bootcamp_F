@@ -1,0 +1,198 @@
+<div class="page-head">
+  <div class="title-block">
+    <h1>{{ 'invoices.title' | t }}</h1>
+    <p class="page-subtitle">{{ 'invoices.subtitle' | t }}</p>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn" (click)="load()" [disabled]="loading()">
+      <app-icon name="refresh" [size]="16" /> {{ 'common.refresh' | t }}
+    </button>
+    <a class="btn btn-primary" routerLink="/invoices/new">
+      <app-icon name="plus" [size]="16" /> {{ 'invoices.new' | t }}
+    </a>
+  </div>
+</div>
+
+<section class="card">
+  <div class="toolbar" style="flex-wrap: wrap">
+    <div class="field" style="min-width: 170px">
+      <label class="label" for="statusFilter">{{ 'common.status' | t }}</label>
+      <select
+        id="statusFilter"
+        class="select"
+        [value]="status()"
+        (change)="status.set($any($event.target).value); applyFilters()"
+      >
+        <option value="">{{ 'invoices.allStatuses' | t }}</option>
+        <option value="DRAFT">{{ 'invoices.statusDraft' | t }}</option>
+        <option value="PENDING_PAYMENT">{{ 'invoices.statusPending' | t }}</option>
+        <option value="OVERDUE">{{ 'invoices.statusOverdue' | t }}</option>
+        <option value="PAID">{{ 'invoices.statusPaid' | t }}</option>
+        <option value="CANCELLED">{{ 'invoices.statusCancelled' | t }}</option>
+      </select>
+    </div>
+
+    <div class="field" style="min-width: 210px">
+      <label class="label" for="consumerFilter">{{ 'invoices.consumer' | t }}</label>
+      <select
+        id="consumerFilter"
+        class="select"
+        [value]="consumerId()"
+        (change)="consumerId.set($any($event.target).value); applyFilters()"
+      >
+        <option value="">{{ 'common.all' | t }}</option>
+        @for (consumer of consumers(); track consumer.id) {
+          <option [value]="consumer.id">{{ consumer.fullName }} — {{ consumer.code }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="field">
+      <label class="label" for="from">{{ 'common.from' | t }}</label>
+      <input id="from" class="input" type="date" [value]="from()" (change)="from.set($any($event.target).value)" />
+    </div>
+
+    <div class="field">
+      <label class="label" for="to">{{ 'common.to' | t }}</label>
+      <input id="to" class="input" type="date" [value]="to()" (change)="to.set($any($event.target).value)" />
+    </div>
+
+    <div class="field" style="align-self: flex-end">
+      <div class="btn-group">
+        <button type="button" class="btn" (click)="applyFilters()">
+          <app-icon name="filter" [size]="15" /> {{ 'common.apply' | t }}
+        </button>
+        <button type="button" class="btn btn-ghost" (click)="resetFilters()">{{ 'common.reset' | t }}</button>
+      </div>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="empty">
+      <app-icon name="alert" [size]="26" />
+      <strong>{{ 'common.error' | t }}</strong>
+      <span>{{ error() }}</span>
+    </div>
+  } @else if (loading()) {
+    <div class="card-body">
+      @for (row of [1, 2, 3, 4, 5]; track row) {
+        <div class="skeleton" style="height: 40px; margin-bottom: 8px"></div>
+      }
+    </div>
+  } @else if (!result() || result()!.content.length === 0) {
+    <div class="empty">
+      <app-icon name="invoice" [size]="30" />
+      <strong>{{ 'invoices.noInvoices' | t }}</strong>
+      <a class="btn btn-sm btn-primary" routerLink="/invoices/new">{{ 'invoices.new' | t }}</a>
+    </div>
+  } @else if (result(); as r) {
+    <div class="table-scroll">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>{{ 'invoices.number' | t }}</th>
+            <th>{{ 'invoices.consumer' | t }}</th>
+            <th>{{ 'invoices.issueDate' | t }}</th>
+            <th>{{ 'invoices.dueDate' | t }}</th>
+            <th class="num">{{ 'invoices.consumption' | t }}</th>
+            <th class="num">{{ 'invoices.total' | t }}</th>
+            <th class="num">{{ 'invoices.paid' | t }}</th>
+            <th class="num">{{ 'invoices.balance' | t }}</th>
+            <th>{{ 'common.status' | t }}</th>
+            <th class="actions">{{ 'common.actions' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (invoice of r.content; track invoice.id) {
+            <tr>
+              <td>
+                <a class="table-link mono" [routerLink]="['/invoices', invoice.id]">
+                  {{ invoice.number ?? ('invoices.noNumber' | t) }}
+                </a>
+              </td>
+              <td>
+                {{ invoice.consumerName }}
+                <div class="cell-sub">
+                  @if (invoice.penaltyPeriods > 0) {
+                    {{ 'invoices.penalty' | t }} : {{ invoice.penaltyAmount | money }}
+                  }
+                </div>
+              </td>
+              <td>{{ invoice.issueDate | shortDate }}</td>
+              <td>
+                {{ invoice.dueDate | shortDate }}
+                @if (invoice.daysOverdue > 0) {
+                  <div class="cell-sub" style="color: var(--danger)">
+                    {{ invoice.daysOverdue }} {{ 'invoices.daysOverdue' | t }}
+                  </div>
+                }
+              </td>
+              <td class="num">{{ invoice.consumption | volume }}</td>
+              <td class="num strong">{{ invoice.totalAmount | money }}</td>
+              <td class="num">{{ invoice.amountPaid | money }}</td>
+              <td class="num">
+                <span class="money" [class.negative]="invoice.balance > 0">{{ invoice.balance | money }}</span>
+              </td>
+              <td>
+                <span class="badge" [class]="'badge ' + statusTone(invoice.status)">
+                  {{ statusKey(invoice.status) | t }}
+                </span>
+              </td>
+              <td class="actions">
+                <div class="btn-group" style="justify-content: flex-end">
+                  @if (invoice.status === 'DRAFT') {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-ghost"
+                      (click)="issue(invoice)"
+                      [title]="'invoices.issue' | t"
+                    >
+                      <app-icon name="check" [size]="15" />
+                    </button>
+                  }
+                  @if (invoice.number) {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-ghost"
+                      (click)="download(invoice)"
+                      [title]="'common.print' | t"
+                    >
+                      <app-icon name="download" [size]="15" />
+                    </button>
+                  }
+                  <a class="btn btn-sm btn-ghost" [routerLink]="['/invoices', invoice.id]">
+                    <app-icon name="eye" [size]="15" />
+                  </a>
+                  @if (session.canManage() && (invoice.status === 'DRAFT' || invoice.status === 'CANCELLED')) {
+                    <button type="button" class="btn btn-sm btn-ghost" (click)="remove(invoice)">
+                      <app-icon name="trash" [size]="15" />
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pager">
+      <span>
+        {{ 'common.page' | t }} {{ r.page + 1 }} {{ 'common.of' | t }} {{ r.totalPages || 1 }}
+      </span>
+      <div class="pages">
+        <button type="button" class="btn btn-sm" [disabled]="r.first" (click)="goTo(r.page - 1)">
+          <app-icon name="chevronLeft" [size]="15" />
+        </button>
+        @for (page of pages(); track page) {
+          <button type="button" class="btn btn-sm" [class.btn-primary]="page === r.page" (click)="goTo(page)">
+            {{ page + 1 }}
+          </button>
+        }
+        <button type="button" class="btn btn-sm" [disabled]="r.last" (click)="goTo(r.page + 1)">
+          <app-icon name="chevronRight" [size]="15" />
+        </button>
+      </div>
+    </div>
+  }
+</section>

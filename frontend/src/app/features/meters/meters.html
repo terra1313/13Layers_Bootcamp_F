@@ -1,0 +1,221 @@
+<div class="page-head">
+  <div class="title-block">
+    <h1>{{ 'meters.title' | t }}</h1>
+    <p class="page-subtitle">{{ 'meters.subtitle' | t }}</p>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn" (click)="load()" [disabled]="loading()">
+      <app-icon name="refresh" [size]="16" /> {{ 'common.refresh' | t }}
+    </button>
+    <button type="button" class="btn btn-primary" (click)="openCreate()">
+      <app-icon name="plus" [size]="16" /> {{ 'meters.new' | t }}
+    </button>
+  </div>
+</div>
+
+<section class="card">
+  <div class="toolbar">
+    <div class="field search">
+      <input
+        class="input"
+        type="search"
+        [placeholder]="'consumers.searchPlaceholder' | t"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+      />
+    </div>
+    <div class="topbar-spacer"></div>
+    <span class="small muted">{{ filtered().length }} {{ 'meters.title' | t }}</span>
+  </div>
+
+  @if (error()) {
+    <div class="empty">
+      <app-icon name="alert" [size]="26" />
+      <strong>{{ 'common.error' | t }}</strong>
+      <span>{{ error() }}</span>
+    </div>
+  } @else if (loading()) {
+    <div class="card-body">
+      @for (row of [1, 2, 3, 4]; track row) {
+        <div class="skeleton" style="height: 38px; margin-bottom: 8px"></div>
+      }
+    </div>
+  } @else if (filtered().length === 0) {
+    <div class="empty">
+      <app-icon name="gauge" [size]="30" />
+      <strong>{{ 'meters.noMeters' | t }}</strong>
+      <button type="button" class="btn btn-sm btn-primary" (click)="openCreate()">
+        {{ 'meters.new' | t }}
+      </button>
+    </div>
+  } @else {
+    <div class="table-scroll">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>{{ 'meters.serialNumber' | t }}</th>
+            <th>{{ 'meters.consumer' | t }}</th>
+            <th>{{ 'meters.type' | t }}</th>
+            <th class="num">{{ 'meters.lastIndex' | t }}</th>
+            <th>{{ 'meters.installationDate' | t }}</th>
+            <th>{{ 'meters.lastMaintenance' | t }}</th>
+            <th>{{ 'common.status' | t }}</th>
+            <th class="actions">{{ 'common.actions' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (meter of filtered(); track meter.id) {
+            <tr>
+              <td class="strong mono">{{ meter.serialNumber }}</td>
+              <td>
+                {{ meter.consumerName || '—' }}
+                <div class="cell-sub">{{ meter.consumerId ? '' : ('meters.unassigned' | t) }}</div>
+              </td>
+              <td>
+                {{ meter.type || '—' }}
+                @if (meter.diameterMm) {
+                  <div class="cell-sub">{{ meter.diameterMm }} mm</div>
+                }
+              </td>
+              <td class="num">{{ meter.lastIndex ?? 0 }}</td>
+              <td>{{ meter.installationDate | shortDate }}</td>
+              <td>
+                {{ meter.lastMaintenanceDate | shortDate }}
+                @if (meter.nextMaintenanceDate) {
+                  <div class="cell-sub">
+                    {{ 'meters.nextMaintenance' | t }} : {{ meter.nextMaintenanceDate | shortDate }}
+                  </div>
+                }
+              </td>
+              <td>
+                <span class="badge" [class]="'badge ' + statusTone(meter.status)">
+                  {{ statusKey(meter.status) | t }}
+                </span>
+              </td>
+              <td class="actions">
+                <div class="btn-group" style="justify-content: flex-end">
+                  <button type="button" class="btn btn-sm btn-ghost" (click)="openMaintenance(meter)" [title]="'meters.maintenance' | t">
+                    <app-icon name="settings" [size]="15" />
+                  </button>
+                  <button type="button" class="btn btn-sm btn-ghost" (click)="openEdit(meter)">
+                    <app-icon name="edit" [size]="15" />
+                  </button>
+                  @if (session.canManage()) {
+                    <button type="button" class="btn btn-sm btn-ghost" (click)="remove(meter)">
+                      <app-icon name="trash" [size]="15" />
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+@if (showForm()) {
+  <div class="modal-backdrop" (click)="closeForm()">
+    <form class="modal" [formGroup]="form" (ngSubmit)="save()" (click)="$event.stopPropagation()" novalidate>
+      <div class="modal-head">
+        <h2>{{ (editingId() ? 'meters.edit' : 'meters.new') | t }}</h2>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field">
+            <label class="label" for="serialNumber">
+              {{ 'meters.serialNumber' | t }} <span class="req">*</span>
+            </label>
+            <input id="serialNumber" class="input" formControlName="serialNumber" />
+          </div>
+          <div class="field">
+            <label class="label" for="status">{{ 'meters.status' | t }}</label>
+            <select id="status" class="select" formControlName="status">
+              <option value="ACTIVE">{{ 'meters.statusActive' | t }}</option>
+              <option value="MAINTENANCE">{{ 'meters.statusMaintenance' | t }}</option>
+              <option value="REPLACED">{{ 'meters.statusReplaced' | t }}</option>
+              <option value="INACTIVE">{{ 'meters.statusInactive' | t }}</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="label" for="type">{{ 'meters.type' | t }}</label>
+            <input id="type" class="input" formControlName="type" [placeholder]="'meters.typeHint' | t" />
+          </div>
+          <div class="field">
+            <label class="label" for="diameterMm">{{ 'meters.diameter' | t }}</label>
+            <input id="diameterMm" class="input" type="number" min="0" formControlName="diameterMm" />
+          </div>
+          <div class="field">
+            <label class="label" for="installationDate">{{ 'meters.installationDate' | t }}</label>
+            <input id="installationDate" class="input" type="date" formControlName="installationDate" />
+          </div>
+          <div class="field">
+            <label class="label" for="consumerId">{{ 'meters.consumer' | t }}</label>
+            <select id="consumerId" class="select" formControlName="consumerId">
+              <option value="">{{ 'meters.unassigned' | t }}</option>
+              @for (consumer of consumers(); track consumer.id) {
+                <option [value]="consumer.id">{{ consumer.fullName }} — {{ consumer.code }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label class="label" for="lastMaintenanceDate">{{ 'meters.lastMaintenance' | t }}</label>
+            <input id="lastMaintenanceDate" class="input" type="date" formControlName="lastMaintenanceDate" />
+          </div>
+          <div class="field">
+            <label class="label" for="nextMaintenanceDate">{{ 'meters.nextMaintenance' | t }}</label>
+            <input id="nextMaintenanceDate" class="input" type="date" formControlName="nextMaintenanceDate" />
+          </div>
+        </div>
+        @if (formError()) {
+          <p class="error-text">{{ formError() }}</p>
+        }
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" (click)="closeForm()">{{ 'common.cancel' | t }}</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          {{ 'common.save' | t }}
+        </button>
+      </div>
+    </form>
+  </div>
+}
+
+@if (maintenanceFor(); as meter) {
+  <div class="modal-backdrop" (click)="closeMaintenance()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <h2>{{ 'meters.registerMaintenance' | t }}</h2>
+        <span class="sub mono">{{ meter.serialNumber }}</span>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label class="label" for="maintenanceDate">{{ 'meters.maintenanceDate' | t }}</label>
+          <input
+            id="maintenanceDate"
+            class="input"
+            type="date"
+            [value]="maintenanceDate()"
+            (input)="maintenanceDate.set($any($event.target).value)"
+          />
+        </div>
+        <div class="field">
+          <label class="label" for="maintenanceNote">{{ 'meters.maintenanceNote' | t }}</label>
+          <textarea
+            id="maintenanceNote"
+            class="textarea"
+            [value]="maintenanceNote()"
+            (input)="maintenanceNote.set($any($event.target).value)"
+          ></textarea>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" (click)="closeMaintenance()">{{ 'common.cancel' | t }}</button>
+        <button type="button" class="btn btn-primary" [disabled]="maintenanceSaving()" (click)="saveMaintenance()">
+          {{ 'common.save' | t }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

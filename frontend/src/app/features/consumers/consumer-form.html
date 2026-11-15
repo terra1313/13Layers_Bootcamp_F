@@ -1,0 +1,164 @@
+<div class="page-head">
+  <div class="title-block">
+    <a class="btn btn-sm btn-ghost" routerLink="/consumers" style="align-self: flex-start; margin-bottom: 0.35rem">
+      <app-icon name="chevronLeft" [size]="15" />
+      {{ 'nav.consumers' | t }}
+    </a>
+    <h1>{{ (editing() ? 'consumers.edit' : 'consumers.new') | t }}</h1>
+    <p class="page-subtitle">{{ 'consumers.subtitle' | t }}</p>
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="card">
+    <div class="card-body">
+      @for (row of [1, 2, 3, 4]; track row) {
+        <div class="skeleton" style="height: 40px; margin-bottom: 10px"></div>
+      }
+    </div>
+  </div>
+} @else {
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <section class="card">
+      <div class="card-head">
+        <h2>{{ 'consumers.info' | t }}</h2>
+        <span class="sub">{{ 'common.required' | t }}</span>
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="field">
+            <label class="label" for="lastName">
+              {{ 'consumers.lastName' | t }} <span class="req">*</span>
+            </label>
+            <input
+              id="lastName"
+              class="input"
+              formControlName="lastName"
+              [class.invalid]="hasError('lastName')"
+            />
+            @if (hasError('lastName')) {
+              <span class="error-text">{{ 'common.required' | t }}</span>
+            }
+          </div>
+
+          <div class="field">
+            <label class="label" for="firstName">
+              {{ 'consumers.firstName' | t }} <span class="req">*</span>
+            </label>
+            <input
+              id="firstName"
+              class="input"
+              formControlName="firstName"
+              [class.invalid]="hasError('firstName')"
+            />
+            @if (hasError('firstName')) {
+              <span class="error-text">{{ 'common.required' | t }}</span>
+            }
+          </div>
+
+          <div class="field">
+            <label class="label" for="code">{{ 'consumers.code' | t }}</label>
+            <input id="code" class="input" formControlName="code" placeholder="C-0001" />
+            <span class="hint">{{ 'common.optional' | t }} — proposé automatiquement</span>
+          </div>
+
+          <div class="field">
+            <label class="label" for="status">{{ 'consumers.status' | t }}</label>
+            <select id="status" class="select" formControlName="status">
+              <option value="ACTIVE">{{ 'consumers.statusActive' | t }}</option>
+              <option value="BLOCKED">{{ 'consumers.statusBlocked' | t }}</option>
+              <option value="INACTIVE">{{ 'consumers.statusInactive' | t }}</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="label" for="phone">{{ 'consumers.phone' | t }}</label>
+            <input id="phone" class="input" formControlName="phone" inputmode="tel" />
+          </div>
+
+          <div class="field">
+            <label class="label" for="email">{{ 'consumers.email' | t }}</label>
+            <input
+              id="email"
+              class="input"
+              type="email"
+              formControlName="email"
+              [class.invalid]="hasError('email')"
+            />
+            @if (hasError('email')) {
+              <span class="error-text">{{ 'errors.validation' | t }}</span>
+            }
+          </div>
+
+          <div class="field span-2">
+            <label class="label" for="address">{{ 'consumers.address' | t }}</label>
+            <input id="address" class="input" formControlName="address" />
+          </div>
+
+          <div class="field">
+            <label class="label" for="district">{{ 'consumers.district' | t }}</label>
+            <input id="district" class="input" formControlName="district" />
+          </div>
+
+          <div class="field">
+            <label class="label" for="connectionDate">{{ 'consumers.connectionDate' | t }}</label>
+            <input id="connectionDate" class="input" type="date" formControlName="connectionDate" />
+          </div>
+        </div>
+
+        <h3 class="fieldset-title">{{ 'consumers.assignment' | t }}</h3>
+        <div class="form-grid form-grid-3">
+          <div class="field">
+            <label class="label" for="meterId">{{ 'consumers.meter' | t }} ({{ 'common.select' | t }})</label>
+            <select id="meterId" class="select" formControlName="meterId" [attr.disabled]="form.controls.meterSerial.value ? '' : null">
+              <option value="">{{ 'consumers.noMeter' | t }}</option>
+              @for (meter of availableMeters(); track meter.id) {
+                <option [value]="meter.id">
+                  {{ meter.serialNumber }} — {{ meter.consumerName ?? ('meters.unassigned' | t) }}
+                </option>
+              }
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="label" for="meterSerial">{{ 'meters.new' | t }} — {{ 'meters.serialNumber' | t }}</label>
+            <input id="meterSerial" class="input" formControlName="meterSerial" placeholder="CPT-0001" />
+            <span class="hint">{{ 'common.optional' | t }}</span>
+          </div>
+
+          <div class="field">
+            <label class="label" for="meterInstallDate">{{ 'meters.installationDate' | t }}</label>
+            <input
+              id="meterInstallDate"
+              class="input"
+              type="date"
+              formControlName="meterInstallDate"
+              [attr.disabled]="form.controls.meterSerial.value ? null : ''"
+            />
+          </div>
+        </div>
+
+        <div class="field" style="margin-top: 0.4rem">
+          <label class="label" for="notes">{{ 'consumers.notes' | t }}</label>
+          <textarea id="notes" class="textarea" formControlName="notes"></textarea>
+        </div>
+
+        @if (error()) {
+          <p class="error-text" style="margin-top: 0.6rem">{{ error() }}</p>
+        }
+      </div>
+    </section>
+
+    <div class="row between" style="margin-top: 1rem">
+      <a class="btn btn-ghost" routerLink="/consumers">{{ 'common.cancel' | t }}</a>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        @if (saving()) {
+          {{ 'common.loading' | t }}
+        } @else {
+          <app-icon name="check" [size]="16" />
+          {{ 'common.save' | t }}
+        }
+      </button>
+    </div>
+  </form>
+}

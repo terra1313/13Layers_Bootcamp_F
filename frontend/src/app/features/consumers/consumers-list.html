@@ -1,0 +1,153 @@
+<div class="page-head">
+  <div class="title-block">
+    <h1>{{ 'consumers.title' | t }}</h1>
+    <p class="page-subtitle">{{ 'consumers.subtitle' | t }}</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-primary" routerLink="/consumers/new">
+      <app-icon name="plus" [size]="16" />
+      {{ 'consumers.new' | t }}
+    </a>
+  </div>
+</div>
+
+<section class="card">
+  <div class="toolbar">
+    <div class="field search">
+      <input
+        class="input"
+        type="search"
+        [placeholder]="'consumers.searchPlaceholder' | t"
+        [value]="search()"
+        (input)="onSearch($any($event.target).value)"
+      />
+    </div>
+    <div class="field">
+      <select class="select" [value]="status()" (change)="onStatus($any($event.target).value)" [attr.aria-label]="'common.filter' | t">
+        <option value="">{{ 'consumers.statusAll' | t }}</option>
+        <option value="ACTIVE">{{ 'consumers.statusActive' | t }}</option>
+        <option value="BLOCKED">{{ 'consumers.statusBlocked' | t }}</option>
+        <option value="INACTIVE">{{ 'consumers.statusInactive' | t }}</option>
+      </select>
+    </div>
+    <button type="button" class="btn" (click)="load()" [disabled]="loading()">
+      <app-icon name="refresh" [size]="16" />
+      {{ 'common.refresh' | t }}
+    </button>
+    <div class="topbar-spacer"></div>
+    @if (result(); as r) {
+      <span class="small muted">{{ r.totalElements }} {{ 'consumers.title' | t }}</span>
+    }
+  </div>
+
+  @if (error()) {
+    <div class="empty">
+      <app-icon name="alert" [size]="26" />
+      <strong>{{ 'common.error' | t }}</strong>
+      <span>{{ error() }}</span>
+    </div>
+  } @else if (loading()) {
+    <div class="card-body">
+      @for (row of [1, 2, 3, 4, 5]; track row) {
+        <div class="skeleton" style="height: 38px; margin-bottom: 8px"></div>
+      }
+    </div>
+  } @else if (result(); as r) {
+    @if (r.content.length === 0) {
+      <div class="empty">
+        <app-icon name="users" [size]="30" />
+        <strong>{{ 'consumers.noConsumers' | t }}</strong>
+        <a class="btn btn-sm btn-primary" routerLink="/consumers/new">{{ 'consumers.new' | t }}</a>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>{{ 'consumers.fullName' | t }}</th>
+              <th>{{ 'consumers.district' | t }}</th>
+              <th>{{ 'consumers.phone' | t }}</th>
+              <th>{{ 'consumers.meter' | t }}</th>
+              <th class="num">{{ 'consumers.outstanding' | t }}</th>
+              <th>{{ 'common.status' | t }}</th>
+              <th class="actions">{{ 'common.actions' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (consumer of r.content; track consumer.id) {
+              <tr>
+                <td>
+                  <a class="table-link" [routerLink]="['/consumers', consumer.id]">{{ consumer.fullName }}</a>
+                  <div class="cell-sub">{{ consumer.code }}</div>
+                </td>
+                <td>{{ consumer.district || '—' }}</td>
+                <td>{{ consumer.phone || '—' }}</td>
+                <td>
+                  @if (consumer.meterSerialNumber) {
+                    <span class="mono">{{ consumer.meterSerialNumber }}</span>
+                    <div class="cell-sub">{{ consumer.lastIndex ?? 0 }} m³</div>
+                  } @else {
+                    <span class="muted">{{ 'consumers.noMeter' | t }}</span>
+                  }
+                </td>
+                <td class="num">
+                  <span class="money" [class.negative]="consumer.outstandingBalance > 0">
+                    {{ money(consumer.outstandingBalance) }}
+                  </span>
+                  <div class="cell-sub">{{ consumer.invoiceCount }} {{ 'consumers.invoiceCount' | t }}</div>
+                </td>
+                <td>
+                  <span class="badge" [class]="'badge ' + statusTone(consumer.status)">
+                    {{ statusKey(consumer.status) | t }}
+                  </span>
+                </td>
+                <td class="actions">
+                  <div class="btn-group" style="justify-content: flex-end">
+                    <a class="btn btn-sm btn-ghost" [routerLink]="['/consumers', consumer.id]">
+                      <app-icon name="eye" [size]="15" />
+                    </a>
+                    <a class="btn btn-sm btn-ghost" [routerLink]="['/consumers', consumer.id, 'edit']">
+                      <app-icon name="edit" [size]="15" />
+                    </a>
+                    <button type="button" class="btn btn-sm btn-ghost" (click)="toggleBlock(consumer)">
+                      <app-icon [name]="consumer.status === 'BLOCKED' ? 'check' : 'ban'" [size]="15" />
+                    </button>
+                    @if (session.canManage()) {
+                      <button type="button" class="btn btn-sm btn-ghost" (click)="remove(consumer)">
+                        <app-icon name="trash" [size]="15" />
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pager">
+        <span>
+          {{ 'common.page' | t }} {{ r.page + 1 }} {{ 'common.of' | t }} {{ r.totalPages || 1 }}
+        </span>
+        <div class="pages">
+          <button type="button" class="btn btn-sm" [disabled]="r.first" (click)="goTo(r.page - 1)">
+            <app-icon name="chevronLeft" [size]="15" />
+          </button>
+          @for (page of pages(); track page) {
+            <button
+              type="button"
+              class="btn btn-sm"
+              [class.btn-primary]="page === r.page"
+              (click)="goTo(page)"
+            >
+              {{ page + 1 }}
+            </button>
+          }
+          <button type="button" class="btn btn-sm" [disabled]="r.last" (click)="goTo(r.page + 1)">
+            <app-icon name="chevronRight" [size]="15" />
+          </button>
+        </div>
+      </div>
+    }
+  }
+</section>

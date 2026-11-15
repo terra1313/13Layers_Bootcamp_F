@@ -1,0 +1,320 @@
+<div class="page-head">
+  <div class="title-block">
+    <h1>{{ 'reports.title' | t }}</h1>
+    <p class="page-subtitle">{{ 'reports.subtitle' | t }}</p>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn" (click)="tab() === 'monthly' ? loadMonthly() : loadGlobal()" [disabled]="loading()">
+      <app-icon name="refresh" [size]="16" /> {{ 'common.refresh' | t }}
+    </button>
+  </div>
+</div>
+
+<div class="tabs">
+  <button type="button" class="tab" [class.active]="tab() === 'monthly'" (click)="selectTab('monthly')">
+    <app-icon name="clipboard" [size]="16" /> {{ 'reports.monthlyTab' | t }}
+  </button>
+  <button type="button" class="tab" [class.active]="tab() === 'global'" (click)="selectTab('global')">
+    <app-icon name="users" [size]="16" /> {{ 'reports.globalTab' | t }}
+  </button>
+</div>
+
+@if (tab() === 'monthly') {
+  <section class="card" style="margin-bottom: 1rem">
+    <div class="toolbar">
+      <div class="field" style="min-width: 130px">
+        <label class="label" for="year">{{ 'reports.year' | t }}</label>
+        <select
+          id="year"
+          class="select"
+          [value]="year()"
+          (change)="year.set(+$any($event.target).value); loadMonthly()"
+        >
+          @for (item of years(); track item) {
+            <option [value]="item">{{ item }}</option>
+          }
+        </select>
+      </div>
+      <div class="field" style="min-width: 160px">
+        <label class="label" for="month">{{ 'reports.month' | t }}</label>
+        <select
+          id="month"
+          class="select"
+          [value]="month()"
+          (change)="month.set(+$any($event.target).value); loadMonthly()"
+        >
+          @for (item of months; track item) {
+            <option [value]="item">{{ monthName(item) }}</option>
+          }
+        </select>
+      </div>
+      <div class="topbar-spacer"></div>
+      <button type="button" class="btn" (click)="exportMonthly()" [disabled]="monthly().length === 0">
+        <app-icon name="download" [size]="15" /> {{ 'reports.exportCsv' | t }}
+      </button>
+    </div>
+  </section>
+
+  <div class="grid grid-4" style="margin-bottom: 1rem">
+    <div class="stat">
+      <div class="stat-top">
+        <span class="stat-label">{{ 'reports.consumption' | t }}</span>
+        <span class="stat-icon"><app-icon name="gauge" [size]="16" /></span>
+      </div>
+      <span class="stat-value">{{ monthlyTotals().consumption | volume }}</span>
+      <span class="stat-hint">{{ monthName(month()) }} {{ year() }}</span>
+    </div>
+    <div class="stat">
+      <div class="stat-top">
+        <span class="stat-label">{{ 'reports.billed' | t }}</span>
+        <span class="stat-icon"><app-icon name="invoice" [size]="16" /></span>
+      </div>
+      <span class="stat-value">{{ monthlyTotals().billed | money }}</span>
+      <span class="stat-hint">{{ monthly().length }} {{ 'reports.consumersBilled' | t }}</span>
+    </div>
+    <div class="stat">
+      <div class="stat-top">
+        <span class="stat-label">{{ 'reports.collected' | t }}</span>
+        <span class="stat-icon" style="background: var(--ok-soft); color: var(--ok)">
+          <app-icon name="wallet" [size]="16" />
+        </span>
+      </div>
+      <span class="stat-value">{{ monthlyTotals().paid | money }}</span>
+      <span class="stat-hint">{{ 'payments.title' | t }}</span>
+    </div>
+    <div class="stat">
+      <div class="stat-top">
+        <span class="stat-label">{{ 'reports.balance' | t }}</span>
+        <span class="stat-icon" style="background: var(--danger-soft); color: var(--danger)">
+          <app-icon name="alert" [size]="16" />
+        </span>
+      </div>
+      <span class="stat-value" [style.color]="monthlyTotals().balance > 0 ? 'var(--danger)' : 'inherit'">
+        {{ monthlyTotals().balance | money }}
+      </span>
+      <span class="stat-hint">{{ 'reports.outstanding' | t }}</span>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="card">
+      <div class="empty">
+        <app-icon name="alert" [size]="26" />
+        <strong>{{ 'common.error' | t }}</strong>
+        <span>{{ error() }}</span>
+      </div>
+    </div>
+  } @else if (loading()) {
+    <div class="card"><div class="card-body"><div class="skeleton" style="height: 220px"></div></div></div>
+  } @else if (monthly().length === 0) {
+    <div class="card">
+      <div class="empty">
+        <app-icon name="clipboard" [size]="30" />
+        <strong>{{ 'reports.noData' | t }}</strong>
+        <span>{{ monthName(month()) }} {{ year() }}</span>
+      </div>
+    </div>
+  } @else {
+    <div class="grid grid-main">
+      <section class="card">
+        <div class="card-head">
+          <h2>{{ 'reports.monthlyTab' | t }}</h2>
+          <span class="sub">{{ monthName(month()) }} {{ year() }}</span>
+        </div>
+        <div class="table-scroll">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>{{ 'reports.consumer' | t }}</th>
+                <th class="num">{{ 'reports.consumption' | t }}</th>
+                <th class="num">{{ 'reports.billed' | t }}</th>
+                <th class="num">{{ 'reports.collected' | t }}</th>
+                <th class="num">{{ 'reports.balance' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of monthly(); track row.consumerId) {
+                <tr>
+                  <td>
+                    {{ row.consumerName }}
+                    <div class="cell-sub">{{ row.code }}</div>
+                  </td>
+                  <td class="num strong">{{ row.consumption | volume }}</td>
+                  <td class="num">{{ row.billedAmount | money }}</td>
+                  <td class="num">{{ row.paidAmount | money }}</td>
+                  <td class="num">
+                    <span [style.color]="row.balance > 0 ? 'var(--danger)' : 'inherit'">
+                      {{ row.balance | money }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <td><strong>{{ 'common.total' | t }}</strong></td>
+                <td class="num strong">{{ monthlyTotals().consumption | volume }}</td>
+                <td class="num strong">{{ monthlyTotals().billed | money }}</td>
+                <td class="num strong">{{ monthlyTotals().paid | money }}</td>
+                <td class="num strong">{{ monthlyTotals().balance | money }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <aside class="card">
+        <div class="card-head">
+          <h2>{{ 'reports.topConsumers' | t }}</h2>
+        </div>
+        <div class="card-body stack" style="gap: 1rem">
+          @for (row of monthly(); track row.consumerId) {
+            <div>
+              <div class="row between" style="margin-bottom: 0.3rem">
+                <span class="small">{{ row.consumerName }}</span>
+                <span class="small strong">{{ row.consumption | volume }}</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" [style.width]="barWidth(row.consumption)"></div>
+              </div>
+            </div>
+          }
+        </div>
+      </aside>
+    </div>
+  }
+} @else {
+  <section class="card" style="margin-bottom: 1rem">
+    <div class="toolbar">
+      <div class="field">
+        <label class="label" for="from">{{ 'common.from' | t }}</label>
+        <input id="from" class="input" type="date" [value]="from()" (change)="from.set($any($event.target).value)" />
+      </div>
+      <div class="field">
+        <label class="label" for="to">{{ 'common.to' | t }}</label>
+        <input id="to" class="input" type="date" [value]="to()" (change)="to.set($any($event.target).value)" />
+      </div>
+      <div class="field" style="align-self: flex-end">
+        <button type="button" class="btn btn-primary" (click)="loadGlobal()">
+          <app-icon name="filter" [size]="15" /> {{ 'common.apply' | t }}
+        </button>
+      </div>
+      <div class="topbar-spacer"></div>
+      <button type="button" class="btn" (click)="exportGlobal()" [disabled]="!global()">
+        <app-icon name="download" [size]="15" /> {{ 'reports.exportCsv' | t }}
+      </button>
+    </div>
+  </section>
+
+  @if (error()) {
+    <div class="card">
+      <div class="empty">
+        <app-icon name="alert" [size]="26" />
+        <strong>{{ 'common.error' | t }}</strong>
+        <span>{{ error() }}</span>
+      </div>
+    </div>
+  } @else if (loading()) {
+    <div class="card"><div class="card-body"><div class="skeleton" style="height: 260px"></div></div></div>
+  } @else if (global(); as report) {
+    <div class="grid grid-4" style="margin-bottom: 1rem">
+      <div class="stat">
+        <div class="stat-top">
+          <span class="stat-label">{{ 'reports.consumerCount' | t }}</span>
+          <span class="stat-icon"><app-icon name="users" [size]="16" /></span>
+        </div>
+        <span class="stat-value">{{ report.consumerCount }}</span>
+        <span class="stat-hint">{{ report.invoiceCount }} {{ 'invoices.count' | t }}</span>
+      </div>
+      <div class="stat">
+        <div class="stat-top">
+          <span class="stat-label">{{ 'reports.consumption' | t }}</span>
+          <span class="stat-icon"><app-icon name="gauge" [size]="16" /></span>
+        </div>
+        <span class="stat-value">{{ report.totalConsumption | volume }}</span>
+        <span class="stat-hint">{{ 'reports.avgPerConsumer' | t: { value: (report.averageConsumptionPerConsumer | volume) } }}</span>
+      </div>
+      <div class="stat">
+        <div class="stat-top">
+          <span class="stat-label">{{ 'reports.billed' | t }}</span>
+          <span class="stat-icon"><app-icon name="invoice" [size]="16" /></span>
+        </div>
+        <span class="stat-value">{{ report.totalBilled | money }}</span>
+        <span class="stat-hint">{{ report.totalCollected | money }} {{ 'reports.collected' | t }}</span>
+      </div>
+      <div class="stat">
+        <div class="stat-top">
+          <span class="stat-label">{{ 'reports.outstanding' | t }}</span>
+          <span class="stat-icon" style="background: var(--danger-soft); color: var(--danger)">
+            <app-icon name="alert" [size]="16" />
+          </span>
+        </div>
+        <span class="stat-value" [style.color]="report.totalOutstanding > 0 ? 'var(--danger)' : 'inherit'">
+          {{ report.totalOutstanding | money }}
+        </span>
+        <span class="stat-hint">{{ from() | shortDate }} → {{ to() | shortDate }}</span>
+      </div>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>{{ 'reports.globalTab' | t }}</h2>
+        <span class="sub">{{ from() | shortDate }} → {{ to() | shortDate }}</span>
+      </div>
+      <div class="table-scroll">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>{{ 'reports.consumer' | t }}</th>
+              <th>{{ 'reports.district' | t }}</th>
+              <th>{{ 'reports.meter' | t }}</th>
+              <th class="num">{{ 'reports.consumption' | t }}</th>
+              <th class="num">{{ 'reports.average' | t }}</th>
+              <th class="num">{{ 'reports.billed' | t }}</th>
+              <th class="num">{{ 'reports.collected' | t }}</th>
+              <th class="num">{{ 'reports.balance' | t }}</th>
+              <th class="num">{{ 'reports.invoiceCount' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of report.consumers; track row.consumerId) {
+              <tr>
+                <td>
+                  <a class="table-link" [routerLink]="['/consumers', row.consumerId]">{{ row.consumerName }}</a>
+                  <div class="cell-sub">{{ row.code }}</div>
+                </td>
+                <td class="cell-sub">{{ row.district || '—' }}</td>
+                <td class="mono cell-sub">{{ row.meterSerialNumber || '—' }}</td>
+                <td class="num strong">{{ row.totalConsumption | volume }}</td>
+                <td class="num">{{ row.averageMonthlyConsumption | volume }}</td>
+                <td class="num">{{ row.totalBilled | money }}</td>
+                <td class="num">{{ row.totalPaid | money }}</td>
+                <td class="num">
+                  <span [style.color]="row.totalBalance > 0 ? 'var(--danger)' : 'inherit'">
+                    {{ row.totalBalance | money }}
+                  </span>
+                </td>
+                <td class="num">{{ row.invoiceCount }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="9"><div class="empty">{{ 'reports.noData' | t }}</div></td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="3"><strong>{{ 'common.total' | t }}</strong></td>
+              <td class="num strong">{{ report.totalConsumption | volume }}</td>
+              <td class="num"></td>
+              <td class="num strong">{{ report.totalBilled | money }}</td>
+              <td class="num strong">{{ report.totalCollected | money }}</td>
+              <td class="num strong">{{ report.totalOutstanding | money }}</td>
+              <td class="num strong">{{ report.invoiceCount }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  }
+}

@@ -1,0 +1,255 @@
+<div class="page-head">
+  <div class="title-block">
+    <h1>{{ 'payments.title' | t }}</h1>
+    <p class="page-subtitle">{{ 'payments.subtitle' | t }}</p>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn" (click)="load()" [disabled]="loading()">
+      <app-icon name="refresh" [size]="16" /> {{ 'common.refresh' | t }}
+    </button>
+    <button type="button" class="btn btn-primary" (click)="openCreate()">
+      <app-icon name="plus" [size]="16" /> {{ 'payments.new' | t }}
+    </button>
+  </div>
+</div>
+
+<div class="grid grid-3" style="margin-bottom: 1rem">
+  <div class="stat">
+    <div class="stat-top">
+      <span class="stat-label">{{ 'payments.dayTotal' | t }}</span>
+      <span class="stat-icon" style="background: var(--ok-soft); color: var(--ok)">
+        <app-icon name="wallet" [size]="16" />
+      </span>
+    </div>
+    <span class="stat-value">{{ dayTotal() | money }}</span>
+    <span class="stat-hint">{{ 'common.today' | t }}</span>
+  </div>
+  <div class="stat">
+    <div class="stat-top">
+      <span class="stat-label">{{ 'payments.receipt' | t }}</span>
+      <span class="stat-icon"><app-icon name="invoice" [size]="16" /></span>
+    </div>
+    <span class="stat-value">{{ filtered().length }}</span>
+    <span class="stat-hint">{{ 'common.rows' | t }}</span>
+  </div>
+  <div class="stat">
+    <div class="stat-top">
+      <span class="stat-label">{{ 'common.total' | t }}</span>
+      <span class="stat-icon"><app-icon name="chart" [size]="16" /></span>
+    </div>
+    <span class="stat-value">
+      {{ filtered().reduce((sum, payment) => sum + payment.amount, 0) | money }}
+    </span>
+    <span class="stat-hint">{{ 'payments.title' | t }}</span>
+  </div>
+</div>
+
+<section class="card">
+  <div class="toolbar" style="flex-wrap: wrap">
+    <div class="field" style="min-width: 250px">
+      <label class="label" for="invoiceFilter">{{ 'payments.filterInvoice' | t }}</label>
+      <select
+        id="invoiceFilter"
+        class="select"
+        [value]="filterInvoice()"
+        (change)="filterInvoice.set($any($event.target).value)"
+      >
+        <option value="">{{ 'common.all' | t }}</option>
+        @for (invoice of invoices(); track invoice.id) {
+          <option [value]="invoice.id">
+            {{ invoice.number ?? ('invoices.noNumber' | t) }} — {{ invoice.consumerName }} ({{ invoice.balance | money }})
+          </option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label class="label" for="from">{{ 'common.from' | t }}</label>
+      <input id="from" class="input" type="date" [value]="from()" (change)="from.set($any($event.target).value)" />
+    </div>
+    <div class="field">
+      <label class="label" for="to">{{ 'common.to' | t }}</label>
+      <input id="to" class="input" type="date" [value]="to()" (change)="to.set($any($event.target).value)" />
+    </div>
+    <div class="field" style="align-self: flex-end">
+      <div class="btn-group">
+        <button type="button" class="btn" (click)="applyFilters()">
+          <app-icon name="filter" [size]="15" /> {{ 'common.apply' | t }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-ghost"
+          (click)="from.set(''); to.set(''); applyFilters()"
+        >
+          {{ 'common.reset' | t }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="empty">
+      <app-icon name="alert" [size]="26" />
+      <strong>{{ 'common.error' | t }}</strong>
+      <span>{{ error() }}</span>
+    </div>
+  } @else if (loading()) {
+    <div class="card-body">
+      @for (row of [1, 2, 3, 4]; track row) {
+        <div class="skeleton" style="height: 38px; margin-bottom: 8px"></div>
+      }
+    </div>
+  } @else if (filtered().length === 0) {
+    <div class="empty">
+      <app-icon name="wallet" [size]="30" />
+      <strong>{{ 'payments.noPayments' | t }}</strong>
+      <button type="button" class="btn btn-sm btn-primary" (click)="openCreate()">
+        {{ 'payments.new' | t }}
+      </button>
+    </div>
+  } @else {
+    <div class="table-scroll">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>{{ 'payments.receipt' | t }}</th>
+            <th>{{ 'payments.invoice' | t }}</th>
+            <th>{{ 'payments.consumer' | t }}</th>
+            <th>{{ 'payments.date' | t }}</th>
+            <th>{{ 'payments.method' | t }}</th>
+            <th>{{ 'payments.reference' | t }}</th>
+            <th class="num">{{ 'common.amount' | t }}</th>
+            <th class="actions">{{ 'common.actions' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (payment of filtered(); track payment.id) {
+            <tr>
+              <td class="mono strong">{{ payment.receiptNumber }}</td>
+              <td>
+                @if (payment.invoiceNumber) {
+                  <a class="table-link mono" [routerLink]="['/invoices', payment.invoiceId]">
+                    {{ payment.invoiceNumber }}
+                  </a>
+                } @else {
+                  —
+                }
+              </td>
+              <td>{{ payment.consumerName || '—' }}</td>
+              <td>{{ payment.paymentDate | shortDate }}</td>
+              <td>{{ methodKey(payment.method) | t }}</td>
+              <td class="cell-sub">{{ payment.reference || '—' }}</td>
+              <td class="num strong">{{ payment.amount | money }}</td>
+              <td class="actions">
+                <div class="btn-group" style="justify-content: flex-end">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-ghost"
+                    (click)="download(payment)"
+                    [title]="'payments.print' | t"
+                  >
+                    <app-icon name="download" [size]="15" />
+                  </button>
+                  @if (session.canManage()) {
+                    <button type="button" class="btn btn-sm btn-ghost" (click)="remove(payment)">
+                      <app-icon name="trash" [size]="15" />
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+@if (showForm()) {
+  <div class="modal-backdrop" (click)="closeForm()">
+    <form class="modal" [formGroup]="form" (ngSubmit)="save()" (click)="$event.stopPropagation()" novalidate>
+      <div class="modal-head">
+        <h2>{{ 'payments.new' | t }}</h2>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field span-2">
+            <label class="label" for="invoiceId">
+              {{ 'payments.invoice' | t }} <span class="req">*</span>
+            </label>
+            <select
+              id="invoiceId"
+              class="select"
+              formControlName="invoiceId"
+              (change)="onInvoiceChange($any($event.target).value)"
+            >
+              <option value="">{{ 'payments.selectInvoice' | t }}</option>
+              @for (invoice of invoices(); track invoice.id) {
+                <option [value]="invoice.id">
+                  {{ invoice.number ?? ('invoices.noNumber' | t) }} — {{ invoice.consumerName }}
+                  — {{ invoice.balance | money }}
+                </option>
+              }
+            </select>
+            @if (selectedInvoice(); as invoice) {
+              <span class="hint">
+                {{ 'payments.remaining' | t: { value: (invoice.balance | money) } }}
+                · {{ statusKey(invoice.status) | t }}
+              </span>
+            } @else if (invoices().length === 0) {
+              <span class="error-text">{{ 'payments.noInvoices' | t }}</span>
+            }
+          </div>
+
+          <div class="field">
+            <label class="label" for="amount">
+              {{ 'payments.amount' | t }} <span class="req">*</span>
+            </label>
+            <input
+              id="amount"
+              class="input"
+              type="number"
+              step="1"
+              min="1"
+              [attr.max]="selectedInvoice()?.balance ?? null"
+              formControlName="amount"
+            />
+          </div>
+
+          <div class="field">
+            <label class="label" for="paymentDate">{{ 'payments.date' | t }}</label>
+            <input id="paymentDate" class="input" type="date" formControlName="paymentDate" />
+          </div>
+
+          <div class="field">
+            <label class="label" for="method">{{ 'payments.method' | t }}</label>
+            <select id="method" class="select" formControlName="method">
+              @for (method of methods; track method) {
+                <option [value]="method">{{ methodKey(method) | t }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="label" for="reference">{{ 'payments.reference' | t }}</label>
+            <input id="reference" class="input" formControlName="reference" />
+          </div>
+
+          <div class="field span-2">
+            <label class="label" for="notes">{{ 'payments.notes' | t }}</label>
+            <textarea id="notes" class="textarea" formControlName="notes"></textarea>
+          </div>
+        </div>
+
+        @if (formError()) {
+          <p class="error-text">{{ formError() }}</p>
+        }
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" (click)="closeForm()">{{ 'common.cancel' | t }}</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          {{ 'common.save' | t }}
+        </button>
+      </div>
+    </form>
+  </div>
+}

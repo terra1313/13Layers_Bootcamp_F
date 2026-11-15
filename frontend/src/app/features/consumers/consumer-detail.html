@@ -1,0 +1,213 @@
+<div class="page-head">
+  <div class="title-block">
+    <a class="btn btn-sm btn-ghost" routerLink="/consumers" style="align-self: flex-start; margin-bottom: 0.35rem">
+      <app-icon name="chevronLeft" [size]="15" />
+      {{ 'nav.consumers' | t }}
+    </a>
+    <h1>{{ detail()?.consumer?.fullName ?? '…' }}</h1>
+    <p class="page-subtitle">
+      {{ detail()?.consumer?.code }} · {{ detail()?.consumer?.district || '—' }}
+    </p>
+  </div>
+  @if (detail(); as d) {
+    <div class="page-actions">
+      <button type="button" class="btn" (click)="toggleBlock()">
+        <app-icon [name]="d.consumer.status === 'BLOCKED' ? 'check' : 'ban'" [size]="16" />
+        {{ (d.consumer.status === 'BLOCKED' ? 'consumers.unblock' : 'consumers.block') | t }}
+      </button>
+      <a class="btn" [routerLink]="['/consumers', d.consumer.id, 'edit']">
+        <app-icon name="edit" [size]="16" />
+        {{ 'common.edit' | t }}
+      </a>
+      <a class="btn btn-primary" [routerLink]="['/invoices/new']" [queryParams]="{ consumer: d.consumer.id }">
+        <app-icon name="invoice" [size]="16" />
+        {{ 'invoices.new' | t }}
+      </a>
+    </div>
+  }
+</div>
+
+@if (loading()) {
+  <div class="card">
+    <div class="card-body"><div class="skeleton" style="height: 180px"></div></div>
+  </div>
+} @else if (error()) {
+  <div class="card">
+    <div class="empty">
+      <app-icon name="alert" [size]="26" />
+      <strong>{{ 'common.error' | t }}</strong>
+      <span>{{ error() }}</span>
+    </div>
+  </div>
+} @else if (detail(); as d) {
+  <div class="grid grid-3">
+    <div class="stat">
+      <div class="stat-top">
+        <span class="stat-label">{{ 'consumers.outstanding' | t }}</span>
+        <span class="stat-icon" style="background: var(--danger-soft); color: var(--danger)">
+          <app-icon name="wallet" [size]="16" />
+        </span>
+      </div>
+      <span class="stat-value">{{ money(unpaidTotal()) }}</span>
+      <span class="stat-hint">{{ d.consumer.invoiceCount }} {{ 'consumers.invoiceCount' | t }}</span>
+    </div>
+
+    <div class="stat">
+      <div class="stat-top">
+        <span class="stat-label">{{ 'consumers.lastIndex' | t }}</span>
+        <span class="stat-icon"><app-icon name="gauge" [size]="16" /></span>
+      </div>
+      <span class="stat-value">{{ d.consumer.lastIndex ?? 0 }}</span>
+      <span class="stat-hint">{{ d.consumer.meterSerialNumber ?? ('consumers.noMeter' | t) }}</span>
+    </div>
+
+    <div class="stat">
+      <div class="stat-top">
+        <span class="stat-label">{{ 'consumers.status' | t }}</span>
+        <span class="stat-icon"><app-icon name="user" [size]="16" /></span>
+      </div>
+      <span class="stat-value" style="font-size: 1.05rem">
+        <span class="badge" [class]="'badge ' + statusTone()">{{ statusKey() | t }}</span>
+      </span>
+      <span class="stat-hint">
+        {{ 'consumers.connectionDate' | t }} : {{ d.consumer.connectionDate | shortDate }}
+      </span>
+    </div>
+  </div>
+
+  <div class="grid grid-main" style="margin-top: 1rem">
+    <div class="stack">
+      <section class="card">
+        <div class="card-head">
+          <h2>{{ 'consumers.readings' | t }}</h2>
+          <a class="btn btn-sm btn-ghost" routerLink="/readings" [queryParams]="{ consumer: d.consumer.id }">
+            {{ 'readings.new' | t }}
+          </a>
+        </div>
+        <div class="table-scroll">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>{{ 'readings.readingDate' | t }}</th>
+                <th class="num">{{ 'readings.previousIndex' | t }}</th>
+                <th class="num">{{ 'readings.currentIndex' | t }}</th>
+                <th class="num">{{ 'readings.consumption' | t }}</th>
+                <th>{{ 'common.period' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (reading of readings(); track reading.id) {
+                <tr>
+                  <td class="strong">{{ reading.readingDate | shortDate }}</td>
+                  <td class="num">{{ reading.previousIndex | amount }}</td>
+                  <td class="num">{{ reading.currentIndex | amount }}</td>
+                  <td class="num strong">{{ reading.consumption | volume }}</td>
+                  <td class="cell-sub">
+                    {{ reading.periodStart | shortDate }} → {{ reading.periodEnd | shortDate }}
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5"><div class="empty">{{ 'readings.noReadings' | t }}</div></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>{{ 'consumers.invoices' | t }}</h2>
+          <a class="btn btn-sm btn-ghost" routerLink="/invoices">{{ 'invoices.title' | t }}</a>
+        </div>
+        <div class="table-scroll">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>{{ 'invoices.number' | t }}</th>
+                <th>{{ 'common.date' | t }}</th>
+                <th>{{ 'common.status' | t }}</th>
+                <th class="num">{{ 'invoices.total' | t }}</th>
+                <th class="num">{{ 'invoices.balance' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (invoice of invoices(); track invoice.id) {
+                <tr>
+                  <td>
+                    <a class="table-link" [routerLink]="['/invoices', invoice.id]">
+                      {{ invoice.number ?? ('invoices.noNumber' | t) }}
+                    </a>
+                  </td>
+                  <td>{{ invoice.issueDate | shortDate }}</td>
+                  <td>
+                    <span class="badge" [class]="'badge ' + invoiceTone(invoice.status)">
+                      {{ invoiceKey(invoice.status) | t }}
+                    </span>
+                  </td>
+                  <td class="num">{{ invoice.totalAmount | money }}</td>
+                  <td class="num">
+                    <span class="money" [class.negative]="invoice.balance > 0">
+                      {{ invoice.balance | money }}
+                    </span>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5"><div class="empty">{{ 'invoices.noInvoices' | t }}</div></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card">
+        <div class="card-head"><h2>{{ 'consumers.info' | t }}</h2></div>
+        <div class="card-body">
+          <dl class="kv">
+            <dt>{{ 'consumers.code' | t }}</dt>
+            <dd class="mono">{{ d.consumer.code }}</dd>
+            <dt>{{ 'consumers.phone' | t }}</dt>
+            <dd>{{ d.consumer.phone || '—' }}</dd>
+            <dt>{{ 'consumers.email' | t }}</dt>
+            <dd class="truncate">{{ d.consumer.email || '—' }}</dd>
+            <dt>{{ 'consumers.address' | t }}</dt>
+            <dd>{{ d.consumer.address || '—' }}</dd>
+            <dt>{{ 'consumers.district' | t }}</dt>
+            <dd>{{ d.consumer.district || '—' }}</dd>
+            <dt>{{ 'consumers.meter' | t }}</dt>
+            <dd class="mono">{{ d.consumer.meterSerialNumber || ('consumers.noMeter' | t) }}</dd>
+            <dt>{{ 'consumers.lastConsumption' | t }}</dt>
+            <dd>{{ d.consumer.lastConsumption | volume }}</dd>
+            <dt>{{ 'consumers.connectionDate' | t }}</dt>
+            <dd>{{ d.consumer.connectionDate | shortDate }}</dd>
+          </dl>
+
+          @if (d.notes) {
+            <hr class="divider" />
+            <p class="small muted" style="margin: 0">{{ d.notes }}</p>
+          }
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>{{ 'dashboard.quickActions' | t }}</h2></div>
+        <div class="card-body" style="display: grid; gap: 0.5rem">
+          <a class="btn" routerLink="/readings" [queryParams]="{ consumer: d.consumer.id }">
+            <app-icon name="clipboard" [size]="16" /> {{ 'readings.new' | t }}
+          </a>
+          <a class="btn" [routerLink]="['/invoices/new']" [queryParams]="{ consumer: d.consumer.id }">
+            <app-icon name="invoice" [size]="16" /> {{ 'invoices.new' | t }}
+          </a>
+          <a class="btn" routerLink="/payments" [queryParams]="{ consumer: d.consumer.id }">
+            <app-icon name="wallet" [size]="16" /> {{ 'payments.new' | t }}
+          </a>
+        </div>
+      </section>
+    </div>
+  </div>
+}
