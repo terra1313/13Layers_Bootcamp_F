@@ -21,7 +21,7 @@ interface NavSection {
   items: NavItem[];
 }
 
-const ALL_ROLES: Role[] = ['SUPER_ADMIN', 'TENANT_ADMIN', 'ACCOUNTANT', 'AGENT', 'VIEWER'];
+const TENANT_ROLES: Role[] = ['TENANT_ADMIN', 'ACCOUNTANT', 'AGENT', 'VIEWER'];
 
 @Component({
   selector: 'app-shell',
@@ -42,22 +42,22 @@ export class Shell {
   protected readonly nav: NavSection[] = [
     {
       labelKey: 'nav.workspace',
-      items: [{ path: '/dashboard', labelKey: 'nav.dashboard', icon: 'dashboard' }],
+      items: [{ path: '/dashboard', labelKey: 'nav.dashboard', icon: 'dashboard', roles: TENANT_ROLES }],
     },
     {
       labelKey: 'nav.operations',
       items: [
-        { path: '/consumers', labelKey: 'nav.consumers', icon: 'users' },
-        { path: '/meters', labelKey: 'nav.meters', icon: 'gauge' },
-        { path: '/readings', labelKey: 'nav.readings', icon: 'clipboard' },
+        { path: '/consumers', labelKey: 'nav.consumers', icon: 'users', roles: TENANT_ROLES },
+        { path: '/meters', labelKey: 'nav.meters', icon: 'gauge', roles: TENANT_ROLES },
+        { path: '/readings', labelKey: 'nav.readings', icon: 'clipboard', roles: TENANT_ROLES },
       ],
     },
     {
       labelKey: 'nav.finance',
       items: [
-        { path: '/invoices', labelKey: 'nav.invoices', icon: 'invoice' },
-        { path: '/payments', labelKey: 'nav.payments', icon: 'wallet' },
-        { path: '/reports', labelKey: 'nav.reports', icon: 'chart' },
+        { path: '/invoices', labelKey: 'nav.invoices', icon: 'invoice', roles: TENANT_ROLES },
+        { path: '/payments', labelKey: 'nav.payments', icon: 'wallet', roles: TENANT_ROLES },
+        { path: '/reports', labelKey: 'nav.reports', icon: 'chart', roles: TENANT_ROLES },
       ],
     },
     {
@@ -67,13 +67,13 @@ export class Shell {
           path: '/settings',
           labelKey: 'nav.settings',
           icon: 'sliders',
-          roles: ['SUPER_ADMIN', 'TENANT_ADMIN'],
+          roles: ['TENANT_ADMIN'],
         },
         {
           path: '/users',
           labelKey: 'nav.users',
           icon: 'user',
-          roles: ['SUPER_ADMIN', 'TENANT_ADMIN'],
+          roles: ['TENANT_ADMIN'],
         },
         { path: '/tenants', labelKey: 'nav.tenants', icon: 'building', roles: ['SUPER_ADMIN'] },
       ],
@@ -130,6 +130,13 @@ export class Shell {
         this.currentUrl.set(event.urlAfterRedirects);
         this.menuOpen.set(false);
         this.userMenuOpen.set(false);
+        if (
+          this.session.role() === 'SUPER_ADMIN' &&
+          !event.urlAfterRedirects.startsWith('/tenants') &&
+          !event.urlAfterRedirects.startsWith('/profile')
+        ) {
+          void this.router.navigateByUrl('/tenants');
+        }
       });
   }
 

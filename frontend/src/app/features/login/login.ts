@@ -241,7 +241,8 @@ export class LoginPage {
         const login = response as { user: { fullName: string } };
         this.toast.success(this.i18n.t('auth.welcome', { name: login.user.fullName }));
         const redirect = this.route.snapshot.queryParamMap.get('redirect') ?? '/dashboard';
-        void this.router.navigateByUrl(redirect);
+        const target = this.session.role() === 'SUPER_ADMIN' ? '/tenants' : redirect;
+        void this.router.navigateByUrl(target);
       },
       error: (error: unknown) => {
         this.loading.set(false);
