@@ -179,7 +179,7 @@ node build-all.mjs
 
 - Compilation back-end : `.\mvnw.cmd -o -B -DskipTests package`
 - Compilation interface : `npm run build`
-- Test API de bout en bout : voir `%TEMP%\api-smoke.ps1` (scénario de 25 vérifications)
+- Test API de bout en bout : `.\tools\api-smoke.ps1` (scénario de 25 vérifications, back-end démarré)
 - Test de pénalité : facture avec date limite passée de 25 jours, taux 2 %, périodicité 10 jours
   → 2 paliers, pénalité de 2 × 2 % du solde.
 
