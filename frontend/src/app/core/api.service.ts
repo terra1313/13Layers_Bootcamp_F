@@ -19,6 +19,7 @@ import {
   PaymentSummary,
   ReadingRequest,
   ReadingSummary,
+  RegisterRequest,
   Settings,
   SettingsRequest,
   TenantDetail,
@@ -49,6 +50,10 @@ export class ApiService {
   // ------------------------------------------------------------- authentification
   login(tenantCode: string, username: string, password: string): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${API}/auth/login`, { tenantCode, username, password });
+  }
+
+  register(request: RegisterRequest): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>(`${API}/auth/register`, request);
   }
 
   checkTenantCode(code: string): Observable<{ code: string; name: string }> {
@@ -222,6 +227,13 @@ export class ApiService {
   monthlyConsumption(year: number, month: number): Observable<ConsumerMonthlyConsumption[]> {
     return this.http.get<ConsumerMonthlyConsumption[]>(`${API}/reports/monthly-consumption`, {
       params: toParams({ year, month }),
+    });
+  }
+
+  downloadMonthlyReport(year: number, month: number): Observable<Blob> {
+    return this.http.get(`${API}/reports/monthly-consumption/pdf`, {
+      params: toParams({ year, month }),
+      responseType: 'blob',
     });
   }
 

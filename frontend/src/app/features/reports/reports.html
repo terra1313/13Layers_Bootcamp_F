@@ -49,6 +49,15 @@
         </select>
       </div>
       <div class="topbar-spacer"></div>
+      <button
+        type="button"
+        class="btn btn-primary"
+        (click)="generateMonthlyPdf()"
+        [disabled]="generating() || loading()"
+      >
+        <app-icon name="invoice" [size]="15" />
+        {{ (generating() ? 'reports.generatingPdf' : 'reports.generatePdf') | t }}
+      </button>
       <button type="button" class="btn" (click)="exportMonthly()" [disabled]="monthly().length === 0">
         <app-icon name="download" [size]="15" /> {{ 'reports.exportCsv' | t }}
       </button>
@@ -135,14 +144,14 @@
             <tbody>
               @for (row of monthly(); track row.consumerId) {
                 <tr>
-                  <td>
+                  <td [attr.data-label]="'reports.consumer' | t">
                     {{ row.consumerName }}
                     <div class="cell-sub">{{ row.code }}</div>
                   </td>
-                  <td class="num strong">{{ row.consumption | volume }}</td>
-                  <td class="num">{{ row.billedAmount | money }}</td>
-                  <td class="num">{{ row.paidAmount | money }}</td>
-                  <td class="num">
+                  <td class="num strong" [attr.data-label]="'reports.consumption' | t">{{ row.consumption | volume }}</td>
+                  <td class="num" [attr.data-label]="'reports.billed' | t">{{ row.billedAmount | money }}</td>
+                  <td class="num" [attr.data-label]="'reports.collected' | t">{{ row.paidAmount | money }}</td>
+                  <td class="num" [attr.data-label]="'reports.balance' | t">
                     <span [style.color]="row.balance > 0 ? 'var(--danger)' : 'inherit'">
                       {{ row.balance | money }}
                     </span>
@@ -252,14 +261,14 @@
         <span class="stat-value" [style.color]="report.totalOutstanding > 0 ? 'var(--danger)' : 'inherit'">
           {{ report.totalOutstanding | money }}
         </span>
-        <span class="stat-hint">{{ from() | shortDate }} → {{ to() | shortDate }}</span>
+        <span class="stat-hint">{{ from() | shortDate }} â†’ {{ to() | shortDate }}</span>
       </div>
     </div>
 
     <section class="card">
       <div class="card-head">
         <h2>{{ 'reports.globalTab' | t }}</h2>
-        <span class="sub">{{ from() | shortDate }} → {{ to() | shortDate }}</span>
+        <span class="sub">{{ from() | shortDate }} â†’ {{ to() | shortDate }}</span>
       </div>
       <div class="table-scroll">
         <table class="table">
@@ -279,22 +288,22 @@
           <tbody>
             @for (row of report.consumers; track row.consumerId) {
               <tr>
-                <td>
+                <td [attr.data-label]="'reports.consumer' | t">
                   <a class="table-link" [routerLink]="['/consumers', row.consumerId]">{{ row.consumerName }}</a>
                   <div class="cell-sub">{{ row.code }}</div>
                 </td>
-                <td class="cell-sub">{{ row.district || '—' }}</td>
-                <td class="mono cell-sub">{{ row.meterSerialNumber || '—' }}</td>
-                <td class="num strong">{{ row.totalConsumption | volume }}</td>
-                <td class="num">{{ row.averageMonthlyConsumption | volume }}</td>
-                <td class="num">{{ row.totalBilled | money }}</td>
-                <td class="num">{{ row.totalPaid | money }}</td>
-                <td class="num">
+                <td class="cell-sub" [attr.data-label]="'reports.district' | t">{{ row.district || 'â€”' }}</td>
+                <td class="mono cell-sub" [attr.data-label]="'reports.meter' | t">{{ row.meterSerialNumber || 'â€”' }}</td>
+                <td class="num strong" [attr.data-label]="'reports.consumption' | t">{{ row.totalConsumption | volume }}</td>
+                <td class="num" [attr.data-label]="'reports.average' | t">{{ row.averageMonthlyConsumption | volume }}</td>
+                <td class="num" [attr.data-label]="'reports.billed' | t">{{ row.totalBilled | money }}</td>
+                <td class="num" [attr.data-label]="'reports.collected' | t">{{ row.totalPaid | money }}</td>
+                <td class="num" [attr.data-label]="'reports.balance' | t">
                   <span [style.color]="row.totalBalance > 0 ? 'var(--danger)' : 'inherit'">
                     {{ row.totalBalance | money }}
                   </span>
                 </td>
-                <td class="num">{{ row.invoiceCount }}</td>
+                <td class="num" [attr.data-label]="'reports.invoiceCount' | t">{{ row.invoiceCount }}</td>
               </tr>
             } @empty {
               <tr>

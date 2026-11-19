@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 
 import { ApiService } from './api.service';
-import { Preferences, TenantSummary, UserSummary } from './models';
+import { LoginResponse, Preferences, TenantSummary, UserSummary } from './models';
 
 const TOKEN_KEY = 'aquafacture.token';
 const USER_KEY = 'aquafacture.user';
@@ -43,17 +43,20 @@ export class SessionService {
 
   login(tenantCode: string, username: string, password: string): Observable<unknown> {
     return this.api.login(tenantCode, username, password).pipe(
-      tap((response) => {
-        localStorage.setItem(TOKEN_KEY, response.token);
-        localStorage.setItem(USER_KEY, JSON.stringify(response.user));
-        if (response.tenant) {
-          localStorage.setItem(TENANT_KEY, JSON.stringify(response.tenant));
-        }
-        this.token.set(response.token);
-        this.user.set(response.user);
-        this.tenant.set(response.tenant ?? null);
-      }),
+      tap((response) => this.adopt(response)),
     );
+  }
+
+  /** Installe une session déjà authentifiée (connexion ou inscription). */
+  adopt(response: LoginResponse): void {
+    localStorage.setItem(TOKEN_KEY, response.token);
+    localStorage.setItem(USER_KEY, JSON.stringify(response.user));
+    if (response.tenant) {
+      localStorage.setItem(TENANT_KEY, JSON.stringify(response.tenant));
+    }
+    this.token.set(response.token);
+    this.user.set(response.user);
+    this.tenant.set(response.tenant ?? null);
   }
 
   logout(): void {

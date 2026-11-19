@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { ApiService } from '../../core/api.service';
+import { ConfirmService } from '../../core/confirm.service';
 import { messageOf } from '../../core/http';
 import { I18nService } from '../../core/i18n.service';
 import { TenantDetail } from '../../core/models';
@@ -19,6 +20,7 @@ export class TenantsPage {
   private readonly api = inject(ApiService);
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
   protected readonly i18n = inject(I18nService);
 
   protected readonly loading = signal(true);
@@ -151,7 +153,16 @@ export class TenantsPage {
     });
   }
 
-  protected toggle(tenant: TenantDetail): void {
+  protected async toggle(tenant: TenantDetail): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: this.i18n.t(tenant.active ? 'tenants.deactivate' : 'tenants.activate'),
+      message: this.i18n.t(tenant.active ? 'tenants.deactivateConfirm' : 'tenants.activateConfirm'),
+      confirmLabel: this.i18n.t(tenant.active ? 'tenants.deactivate' : 'tenants.activate'),
+      tone: tenant.active ? 'danger' : 'primary',
+    });
+    if (!confirmed) {
+      return;
+    }
     const action = tenant.active ? this.api.deactivateTenant(tenant.id) : this.api.activateTenant(tenant.id);
     action.subscribe({
       next: () => {

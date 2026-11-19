@@ -52,6 +52,17 @@ export interface LoginResponse {
   tenant?: TenantSummary;
 }
 
+/** Formulaire d'inscription : crée une organisation et son compte administrateur. */
+export interface RegisterRequest {
+  organizationName: string;
+  tenantCode: string;
+  fullName: string;
+  username: string;
+  email?: string;
+  phone?: string;
+  password: string;
+}
+
 export interface Preferences {
   theme?: ThemeName;
   accentColor?: string;

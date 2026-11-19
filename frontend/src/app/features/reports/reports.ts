@@ -34,6 +34,7 @@ export class ReportsPage {
   protected readonly to = signal(this.format.isoDate());
 
   protected readonly loading = signal(true);
+  protected readonly generating = signal(false);
   protected readonly error = signal('');
   protected readonly monthly = signal<ConsumerMonthlyConsumption[]>([]);
   protected readonly global = signal<GlobalConsumptionReport | null>(null);
@@ -108,6 +109,32 @@ export class ReportsPage {
 
   protected barWidth(value: number): string {
     return `${Math.max(2, (Number(value) / this.maxConsumption()) * 100)}%`;
+  }
+
+  /** Génère le rapport mensuel PDF côté serveur et le télécharge. */
+  protected generateMonthlyPdf(): void {
+    if (this.generating()) {
+      return;
+    }
+    this.generating.set(true);
+    const year = this.year();
+    const month = this.month();
+    this.api.downloadMonthlyReport(year, month).subscribe({
+      next: (blob) => {
+        this.generating.set(false);
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `rapport-mensuel-${year}-${String(month).padStart(2, '0')}.pdf`;
+        link.click();
+        URL.revokeObjectURL(url);
+        this.toast.success(this.i18n.t('reports.pdfGenerated'));
+      },
+      error: (error: unknown) => {
+        this.generating.set(false);
+        this.toast.error(messageOf(error, this.i18n.t('errors.generic')));
+      },
+    });
   }
 
   protected exportMonthly(): void {

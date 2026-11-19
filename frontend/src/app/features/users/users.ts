@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { ApiService } from '../../core/api.service';
+import { ConfirmService } from '../../core/confirm.service';
 import { messageOf } from '../../core/http';
 import { I18nService } from '../../core/i18n.service';
 import { roleKey } from '../../core/labels';
@@ -21,6 +22,7 @@ export class UsersPage {
   private readonly api = inject(ApiService);
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
   protected readonly i18n = inject(I18nService);
   protected readonly session = inject(SessionService);
 
@@ -32,15 +34,13 @@ export class UsersPage {
   protected readonly saving = signal(false);
   protected readonly formError = signal('');
 
-  protected readonly roles: Role[] = ['TENANT_ADMIN', 'ACCOUNTANT', 'AGENT', 'VIEWER'];
-
   protected readonly form = this.fb.nonNullable.group({
     username: ['', [Validators.required, Validators.minLength(3)]],
     fullName: ['', [Validators.required]],
     email: [''],
     phone: [''],
     password: [''],
-    role: ['AGENT' as Role, [Validators.required]],
+    role: ['TENANT_ADMIN' as Role, [Validators.required]],
     active: [true],
   });
 
@@ -72,7 +72,7 @@ export class UsersPage {
       email: '',
       phone: '',
       password: '',
-      role: 'AGENT',
+      role: 'TENANT_ADMIN',
       active: true,
     });
     this.form.controls.username.enable();
@@ -88,7 +88,7 @@ export class UsersPage {
       email: user.email ?? '',
       phone: user.phone ?? '',
       password: '',
-      role: user.role,
+      role: 'TENANT_ADMIN',
       active: user.active ?? true,
     });
     this.form.controls.username.disable();
@@ -120,7 +120,7 @@ export class UsersPage {
       email: value.email.trim() || undefined,
       phone: value.phone.trim() || undefined,
       password: value.password.trim() || undefined,
-      role: value.role,
+      role: 'TENANT_ADMIN',
       active: value.active,
     };
 
@@ -141,8 +141,18 @@ export class UsersPage {
     });
   }
 
-  protected resetPassword(user: UserSummary): void {
-    const password = window.prompt(`${this.i18n.t('users.resetPassword')} — ${user.username}`);
+  protected async resetPassword(user: UserSummary): Promise<void> {
+    const password = await this.confirm.prompt({
+      title: this.i18n.t('users.resetPassword'),
+      message: this.i18n.t('users.resetPasswordMessage', { username: user.username }),
+      confirmLabel: this.i18n.t('users.resetPasswordAction'),
+      input: {
+        label: this.i18n.t('users.newPassword'),
+        type: 'password',
+        required: true,
+        minLength: 8,
+      },
+    });
     if (!password) {
       return;
     }
@@ -152,8 +162,14 @@ export class UsersPage {
     });
   }
 
-  protected remove(user: UserSummary): void {
-    if (!window.confirm(this.i18n.t('users.deleteConfirm'))) {
+  protected async remove(user: UserSummary): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: this.i18n.t('common.delete'),
+      message: this.i18n.t('users.deleteConfirm'),
+      confirmLabel: this.i18n.t('common.delete'),
+      tone: 'danger',
+    });
+    if (!confirmed) {
       return;
     }
     this.api.deleteUser(user.id).subscribe({

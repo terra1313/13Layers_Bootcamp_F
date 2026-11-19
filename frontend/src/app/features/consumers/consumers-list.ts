@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { ApiService } from '../../core/api.service';
+import { ConfirmService } from '../../core/confirm.service';
 import { FormatService } from '../../core/format.service';
 import { messageOf } from '../../core/http';
 import { I18nService } from '../../core/i18n.service';
@@ -23,6 +24,7 @@ export class ConsumersListPage {
   private readonly api = inject(ApiService);
   private readonly format = inject(FormatService);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
   protected readonly i18n = inject(I18nService);
   protected readonly session = inject(SessionService);
 
@@ -95,8 +97,18 @@ export class ConsumersListPage {
     this.load();
   }
 
-  protected toggleBlock(consumer: ConsumerSummary): void {
-    const action = consumer.status === 'BLOCKED' ? this.api.unblockConsumer(consumer.id) : this.api.blockConsumer(consumer.id);
+  protected async toggleBlock(consumer: ConsumerSummary): Promise<void> {
+    const blocked = consumer.status === 'BLOCKED';
+    const confirmed = await this.confirm.confirm({
+      title: this.i18n.t(blocked ? 'consumers.unblock' : 'consumers.block'),
+      message: this.i18n.t(blocked ? 'consumers.unblockConfirm' : 'consumers.blockConfirm'),
+      confirmLabel: this.i18n.t(blocked ? 'consumers.unblock' : 'consumers.block'),
+      tone: blocked ? 'primary' : 'danger',
+    });
+    if (!confirmed) {
+      return;
+    }
+    const action = blocked ? this.api.unblockConsumer(consumer.id) : this.api.blockConsumer(consumer.id);
     action.subscribe({
       next: () => {
         this.toast.success(
@@ -108,8 +120,14 @@ export class ConsumersListPage {
     });
   }
 
-  protected remove(consumer: ConsumerSummary): void {
-    if (!window.confirm(this.i18n.t('consumers.deleteConfirm'))) {
+  protected async remove(consumer: ConsumerSummary): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: this.i18n.t('common.delete'),
+      message: this.i18n.t('consumers.deleteConfirm'),
+      confirmLabel: this.i18n.t('common.delete'),
+      tone: 'danger',
+    });
+    if (!confirmed) {
       return;
     }
     this.api.deleteConsumer(consumer.id).subscribe({

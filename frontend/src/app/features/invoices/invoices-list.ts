@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { ApiService } from '../../core/api.service';
+import { ConfirmService } from '../../core/confirm.service';
 import { messageOf } from '../../core/http';
 import { I18nService } from '../../core/i18n.service';
 import {
@@ -29,6 +30,7 @@ import { MoneyPipe, ShortDatePipe, TranslatePipe, VolumePipe } from '../../share
 export class InvoicesListPage {
   private readonly api = inject(ApiService);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
   protected readonly i18n = inject(I18nService);
   protected readonly session = inject(SessionService);
 
@@ -108,8 +110,13 @@ export class InvoicesListPage {
     this.load();
   }
 
-  protected issue(invoice: InvoiceSummary): void {
-    if (!window.confirm(this.i18n.t('invoices.issueConfirm'))) {
+  protected async issue(invoice: InvoiceSummary): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: this.i18n.t('invoices.issue'),
+      message: this.i18n.t('invoices.issueConfirm'),
+      confirmLabel: this.i18n.t('invoices.issue'),
+    });
+    if (!confirmed) {
       return;
     }
     this.api.issueInvoice(invoice.id).subscribe({
@@ -121,8 +128,14 @@ export class InvoicesListPage {
     });
   }
 
-  protected remove(invoice: InvoiceSummary): void {
-    if (!window.confirm(this.i18n.t('invoices.deleteConfirm'))) {
+  protected async remove(invoice: InvoiceSummary): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: this.i18n.t('common.delete'),
+      message: this.i18n.t('invoices.deleteConfirm'),
+      confirmLabel: this.i18n.t('common.delete'),
+      tone: 'danger',
+    });
+    if (!confirmed) {
       return;
     }
     this.api.deleteInvoice(invoice.id).subscribe({

@@ -98,82 +98,215 @@ import { TranslatePipe } from '../../shared/pipes';
             <div class="brand-mark">AQ</div>
             <div class="brand-text">
               <strong>{{ 'auth.title' | t }}</strong>
-              <span>{{ 'auth.subtitle' | t }}</span>
+              <span>{{ (mode() === 'login' ? 'auth.subtitle' : 'auth.registerSubtitle') | t }}</span>
             </div>
           </div>
 
-          <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-            <div class="field">
-              <label class="label" for="tenantCode">{{ 'auth.tenantCode' | t }}</label>
-              <input
-                id="tenantCode"
-                class="input"
-                formControlName="tenantCode"
-                autocomplete="organization"
-                [class.invalid]="tenantError()"
-                (blur)="checkTenant()"
-              />
-              @if (tenantError()) {
-                <span class="error-text">{{ tenantError() }}</span>
-              } @else if (tenantName()) {
-                <span class="hint">{{ 'auth.tenantFound' | t: { name: tenantName()! } }}</span>
-              } @else {
-                <span class="hint">{{ 'auth.tenantCodeHint' | t }}</span>
-              }
-            </div>
-
-            <div class="field">
-              <label class="label" for="username">
-                {{ 'auth.username' | t }} <span class="req">*</span>
-              </label>
-              <input id="username" class="input" formControlName="username" autocomplete="username" />
-            </div>
-
-            <div class="field">
-              <label class="label" for="password">
-                {{ 'auth.password' | t }} <span class="req">*</span>
-              </label>
-              <div style="position: relative">
-                <input
-                  id="password"
-                  class="input"
-                  [type]="showPassword() ? 'text' : 'password'"
-                  formControlName="password"
-                  autocomplete="current-password"
-                  style="padding-right: 2.4rem"
-                />
-                <button
-                  type="button"
-                  class="icon-btn plain"
-                  style="position: absolute; right: 2px; top: 2px; width: 32px; height: 32px"
-                  (click)="showPassword.set(!showPassword())"
-                  [attr.aria-label]="'auth.password' | t"
-                >
-                  <app-icon name="eye" [size]="17" />
-                </button>
-              </div>
-            </div>
-
-            @if (error()) {
-              <p class="error-text" style="margin-bottom: 0.8rem">{{ error() }}</p>
-            }
-
-            <button type="submit" class="btn btn-primary btn-block" [disabled]="loading()">
-              @if (loading()) {
-                {{ 'auth.signingIn' | t }}
-              } @else {
-                <app-icon name="logout" [size]="16" />
-                {{ 'auth.signIn' | t }}
-              }
+          <div class="auth-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              [class.active]="mode() === 'login'"
+              [attr.aria-selected]="mode() === 'login'"
+              (click)="setMode('login')"
+            >
+              {{ 'auth.loginTab' | t }}
             </button>
-          </form>
-
-          <div class="demo-box">
-            <strong>{{ 'auth.demoTitle' | t }}</strong>
-            <div>forage-sahel — sahel / Sahel&#64;123</div>
-            <div>forage-kara — kara / Kara&#64;123</div>
-            <div>{{ 'auth.demoPlatform' | t }} — admin / Admin&#64;123</div>
+            <button
+              type="button"
+              role="tab"
+              [class.active]="mode() === 'register'"
+              [attr.aria-selected]="mode() === 'register'"
+              (click)="setMode('register')"
+            >
+              {{ 'auth.registerTab' | t }}
+            </button>
           </div>
+
+          @if (mode() === 'login') {
+            <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+              <div class="field">
+                <label class="label" for="tenantCode">{{ 'auth.tenantCode' | t }}</label>
+                <input
+                  id="tenantCode"
+                  class="input"
+                  formControlName="tenantCode"
+                  autocomplete="organization"
+                  [class.invalid]="tenantError()"
+                  (blur)="checkTenant()"
+                />
+                @if (tenantError()) {
+                  <span class="error-text">{{ tenantError() }}</span>
+                } @else if (tenantName()) {
+                  <span class="hint">{{ 'auth.tenantFound' | t: { name: tenantName()! } }}</span>
+                } @else {
+                  <span class="hint">{{ 'auth.tenantCodeHint' | t }}</span>
+                }
+              </div>
+
+              <div class="field">
+                <label class="label" for="username">
+                  {{ 'auth.username' | t }} <span class="req">*</span>
+                </label>
+                <input id="username" class="input" formControlName="username" autocomplete="username" />
+              </div>
+
+              <div class="field">
+                <label class="label" for="password">
+                  {{ 'auth.password' | t }} <span class="req">*</span>
+                </label>
+                <div style="position: relative">
+                  <input
+                    id="password"
+                    class="input"
+                    [type]="showPassword() ? 'text' : 'password'"
+                    formControlName="password"
+                    autocomplete="current-password"
+                    style="padding-right: 2.4rem"
+                  />
+                  <button
+                    type="button"
+                    class="icon-btn plain"
+                    style="position: absolute; right: 2px; top: 2px; width: 32px; height: 32px"
+                    (click)="showPassword.set(!showPassword())"
+                    [attr.aria-label]="'auth.password' | t"
+                  >
+                    <app-icon name="eye" [size]="17" />
+                  </button>
+                </div>
+              </div>
+
+              @if (error()) {
+                <p class="error-text" style="margin-bottom: 0.8rem">{{ error() }}</p>
+              }
+
+              <button type="submit" class="btn btn-primary btn-block" [disabled]="loading()">
+                @if (loading()) {
+                  {{ 'auth.signingIn' | t }}
+                } @else {
+                  <app-icon name="logout" [size]="16" />
+                  {{ 'auth.signIn' | t }}
+                }
+              </button>
+            </form>
+
+            <div class="demo-box">
+              <strong>{{ 'auth.demoTitle' | t }}</strong>
+              <div>forage-sahel — sahel / Sahel&#64;123</div>
+              <div>forage-kara — kara / Kara&#64;123</div>
+              <div>{{ 'auth.demoPlatform' | t }} — admin / Admin&#64;123</div>
+            </div>
+          } @else {
+            <form [formGroup]="registerForm" (ngSubmit)="register()" novalidate>
+              <div class="field">
+                <label class="label" for="organizationName">
+                  {{ 'auth.organizationName' | t }} <span class="req">*</span>
+                </label>
+                <input
+                  id="organizationName"
+                  class="input"
+                  formControlName="organizationName"
+                  autocomplete="organization"
+                  [placeholder]="'auth.organizationPlaceholder' | t"
+                  (input)="onOrganizationInput($event)"
+                />
+              </div>
+
+              <div class="field">
+                <label class="label" for="registerCode">
+                  {{ 'auth.tenantCode' | t }} <span class="req">*</span>
+                </label>
+                <input
+                  id="registerCode"
+                  class="input"
+                  formControlName="tenantCode"
+                  autocomplete="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  (input)="onCodeInput($event)"
+                />
+                <span class="hint">{{ 'auth.tenantCodeRegisterHint' | t }}</span>
+              </div>
+
+              <div class="form-grid">
+                <div class="field">
+                  <label class="label" for="fullName">
+                    {{ 'auth.fullName' | t }} <span class="req">*</span>
+                  </label>
+                  <input id="fullName" class="input" formControlName="fullName" autocomplete="name" />
+                </div>
+                <div class="field">
+                  <label class="label" for="registerUsername">
+                    {{ 'auth.username' | t }} <span class="req">*</span>
+                  </label>
+                  <input
+                    id="registerUsername"
+                    class="input"
+                    formControlName="username"
+                    autocomplete="username"
+                  />
+                </div>
+                <div class="field">
+                  <label class="label" for="registerEmail">{{ 'auth.email' | t }}</label>
+                  <input
+                    id="registerEmail"
+                    class="input"
+                    type="email"
+                    formControlName="email"
+                    autocomplete="email"
+                  />
+                </div>
+                <div class="field">
+                  <label class="label" for="registerPhone">{{ 'auth.phone' | t }}</label>
+                  <input
+                    id="registerPhone"
+                    class="input"
+                    type="tel"
+                    formControlName="phone"
+                    autocomplete="tel"
+                  />
+                </div>
+                <div class="field">
+                  <label class="label" for="registerPassword">
+                    {{ 'auth.password' | t }} <span class="req">*</span>
+                  </label>
+                  <input
+                    id="registerPassword"
+                    class="input"
+                    [type]="showPassword() ? 'text' : 'password'"
+                    formControlName="password"
+                    autocomplete="new-password"
+                  />
+                  <span class="hint">{{ 'auth.passwordHint' | t }}</span>
+                </div>
+                <div class="field">
+                  <label class="label" for="confirmPassword">
+                    {{ 'auth.confirmPassword' | t }} <span class="req">*</span>
+                  </label>
+                  <input
+                    id="confirmPassword"
+                    class="input"
+                    [type]="showPassword() ? 'text' : 'password'"
+                    formControlName="confirmPassword"
+                    autocomplete="new-password"
+                  />
+                </div>
+              </div>
+
+              @if (error()) {
+                <p class="error-text" style="margin-bottom: 0.8rem">{{ error() }}</p>
+              }
+
+              <button type="submit" class="btn btn-primary btn-block" [disabled]="loading()">
+                @if (loading()) {
+                  {{ 'auth.signingUp' | t }}
+                } @else {
+                  <app-icon name="users" [size]="16" />
+                  {{ 'auth.signUp' | t }}
+                }
+              </button>
+            </form>
+          }
 
           <div class="row between" style="margin-top: 1rem">
             <div class="lang-switch">
@@ -204,11 +337,66 @@ export class LoginPage {
     password: ['', [Validators.required]],
   });
 
+  protected readonly registerForm = this.fb.nonNullable.group({
+    organizationName: ['', [Validators.required, Validators.maxLength(150)]],
+    tenantCode: [
+      '',
+      [
+        Validators.required,
+        Validators.minLength(3),
+        Validators.maxLength(50),
+        Validators.pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+      ],
+    ],
+    fullName: ['', [Validators.required, Validators.maxLength(150)]],
+    username: [
+      '',
+      [
+        Validators.required,
+        Validators.minLength(3),
+        Validators.maxLength(80),
+        Validators.pattern(/^[A-Za-z0-9._-]+$/),
+      ],
+    ],
+    email: ['', [Validators.email]],
+    phone: ['', [Validators.maxLength(40)]],
+    password: ['', [Validators.required, Validators.minLength(8)]],
+    confirmPassword: ['', [Validators.required]],
+  });
+
+  protected readonly mode = signal<'login' | 'register'>('login');
   protected readonly loading = signal(false);
   protected readonly error = signal('');
   protected readonly showPassword = signal(false);
   protected readonly tenantName = signal<string | null>(null);
   protected readonly tenantError = signal<string | null>(null);
+  private codeEdited = false;
+
+  protected setMode(mode: 'login' | 'register'): void {
+    if (this.loading()) {
+      return;
+    }
+    this.mode.set(mode);
+    this.error.set('');
+  }
+
+  protected onOrganizationInput(event: Event): void {
+    if (this.codeEdited) {
+      return;
+    }
+    const name = (event.target as HTMLInputElement).value;
+    this.registerForm.controls.tenantCode.setValue(this.slugify(name));
+  }
+
+  protected onCodeInput(event: Event): void {
+    this.codeEdited = true;
+    const input = event.target as HTMLInputElement;
+    const normalized = input.value.toLowerCase();
+    if (normalized !== input.value) {
+      input.value = normalized;
+      this.registerForm.controls.tenantCode.setValue(normalized, { emitEvent: false });
+    }
+  }
 
   protected checkTenant(): void {
     const code = this.form.controls.tenantCode.value.trim();
@@ -249,5 +437,60 @@ export class LoginPage {
         this.error.set(messageOf(error, this.i18n.t('auth.badCredentials')));
       },
     });
+  }
+
+  protected register(): void {
+    if (this.loading()) {
+      return;
+    }
+    if (this.registerForm.invalid) {
+      this.registerForm.markAllAsTouched();
+      this.error.set(this.i18n.t('errors.validation'));
+      return;
+    }
+
+    const raw = this.registerForm.getRawValue();
+    if (raw.password !== raw.confirmPassword) {
+      this.error.set(this.i18n.t('auth.passwordMismatch'));
+      return;
+    }
+
+    this.loading.set(true);
+    this.error.set('');
+    this.api
+      .register({
+        organizationName: raw.organizationName.trim(),
+        tenantCode: raw.tenantCode.trim().toLowerCase(),
+        fullName: raw.fullName.trim(),
+        username: raw.username.trim(),
+        email: raw.email.trim() || undefined,
+        phone: raw.phone.trim() || undefined,
+        password: raw.password,
+      })
+      .subscribe({
+        next: (response) => {
+          this.loading.set(false);
+          this.session.adopt(response);
+          this.toast.success(
+            this.i18n.t('auth.registerSuccess', { name: response.user.fullName }),
+          );
+          void this.router.navigateByUrl('/dashboard');
+        },
+        error: (error: unknown) => {
+          this.loading.set(false);
+          this.error.set(messageOf(error, this.i18n.t('auth.registerError')));
+        },
+      });
+  }
+
+  private slugify(value: string): string {
+    return value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 50)
+      .replace(/-+$/g, '');
   }
 }

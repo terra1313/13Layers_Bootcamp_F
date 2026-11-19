@@ -5,6 +5,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
 import { ApiService } from '../../core/api.service';
+import { ConfirmService } from '../../core/confirm.service';
 import { FormatService } from '../../core/format.service';
 import { messageOf } from '../../core/http';
 import { I18nService } from '../../core/i18n.service';
@@ -33,6 +34,7 @@ export class PaymentsPage {
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
   private readonly format = inject(FormatService);
+  private readonly confirm = inject(ConfirmService);
   protected readonly i18n = inject(I18nService);
   protected readonly session = inject(SessionService);
 
@@ -198,8 +200,14 @@ export class PaymentsPage {
     });
   }
 
-  protected remove(payment: PaymentSummary): void {
-    if (!window.confirm(this.i18n.t('payments.deleteConfirm'))) {
+  protected async remove(payment: PaymentSummary): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: this.i18n.t('common.delete'),
+      message: this.i18n.t('payments.deleteConfirm'),
+      confirmLabel: this.i18n.t('common.delete'),
+      tone: 'danger',
+    });
+    if (!confirmed) {
       return;
     }
     this.api.deletePayment(payment.id).subscribe({

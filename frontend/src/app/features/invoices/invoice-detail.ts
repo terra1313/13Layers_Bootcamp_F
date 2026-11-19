@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { ApiService } from '../../core/api.service';
+import { ConfirmService } from '../../core/confirm.service';
 import { FormatService } from '../../core/format.service';
 import { messageOf } from '../../core/http';
 import { I18nService } from '../../core/i18n.service';
@@ -24,6 +25,7 @@ export class InvoiceDetailPage {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly format = inject(FormatService);
+  private readonly confirm = inject(ConfirmService);
   protected readonly i18n = inject(I18nService);
   protected readonly session = inject(SessionService);
 
@@ -51,8 +53,13 @@ export class InvoiceDetailPage {
     });
   }
 
-  protected issue(): void {
-    if (!window.confirm(this.i18n.t('invoices.issueConfirm'))) {
+  protected async issue(): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: this.i18n.t('invoices.issue'),
+      message: this.i18n.t('invoices.issueConfirm'),
+      confirmLabel: this.i18n.t('invoices.issue'),
+    });
+    if (!confirmed) {
       return;
     }
     this.api.issueInvoice(this.id).subscribe({
@@ -64,9 +71,18 @@ export class InvoiceDetailPage {
     });
   }
 
-  protected cancel(): void {
-    const reason = window.prompt(this.i18n.t('invoices.cancelReason'));
-    if (reason === null) {
+  protected async cancel(): Promise<void> {
+    const reason = await this.confirm.prompt({
+      title: this.i18n.t('invoices.cancel'),
+      message: this.i18n.t('invoices.cancelConfirm'),
+      confirmLabel: this.i18n.t('invoices.cancel'),
+      tone: 'danger',
+      input: {
+        label: this.i18n.t('invoices.cancelReason'),
+        required: true,
+      },
+    });
+    if (!reason) {
       return;
     }
     this.api.cancelInvoice(this.id, reason).subscribe({
@@ -78,8 +94,14 @@ export class InvoiceDetailPage {
     });
   }
 
-  protected remove(): void {
-    if (!window.confirm(this.i18n.t('invoices.deleteConfirm'))) {
+  protected async remove(): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: this.i18n.t('common.delete'),
+      message: this.i18n.t('invoices.deleteConfirm'),
+      confirmLabel: this.i18n.t('common.delete'),
+      tone: 'danger',
+    });
+    if (!confirmed) {
       return;
     }
     this.api.deleteInvoice(this.id).subscribe({

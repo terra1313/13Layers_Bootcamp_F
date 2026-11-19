@@ -2,14 +2,16 @@ import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 import { ToastService } from './core/toast.service';
+import { ConfirmDialogComponent } from './shared/confirm-dialog';
 import { IconComponent } from './shared/icon';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, IconComponent],
+  imports: [RouterOutlet, IconComponent, ConfirmDialogComponent],
   template: `
     <router-outlet />
+    <app-confirm-dialog />
 
     <div class="toasts" aria-live="polite">
       @for (toast of toasts.toasts(); track toast.id) {

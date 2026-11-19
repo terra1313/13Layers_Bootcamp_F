@@ -52,22 +52,22 @@
         <tbody>
           @for (user of users(); track user.id) {
             <tr>
-              <td class="strong">
+              <td class="strong" [attr.data-label]="'users.fullName' | t">
                 {{ user.fullName }}
                 @if (user.tenantName) {
                   <div class="cell-sub">{{ user.tenantName }}</div>
                 }
               </td>
-              <td class="mono">{{ user.username }}</td>
-              <td>
+              <td class="mono" [attr.data-label]="'users.username' | t">{{ user.username }}</td>
+              <td [attr.data-label]="'users.role' | t">
                 <span class="badge" [class]="'badge ' + roleTone(user.role)">{{ roleKey(user.role) | t }}</span>
               </td>
-              <td class="cell-sub">{{ user.email || '—' }}</td>
-              <td class="cell-sub">{{ user.phone || '—' }}</td>
-              <td class="cell-sub">
+              <td class="cell-sub" [attr.data-label]="'users.email' | t">{{ user.email || 'â€”' }}</td>
+              <td class="cell-sub" [attr.data-label]="'users.phone' | t">{{ user.phone || 'â€”' }}</td>
+              <td class="cell-sub" [attr.data-label]="'users.lastLogin' | t">
                 {{ user.lastLoginAt ? (user.lastLoginAt | dateTime) : ('users.never' | t) }}
               </td>
-              <td>
+              <td [attr.data-label]="'common.status' | t">
                 <span class="badge" [class]="'badge ' + (user.active ? 'ok' : 'muted')">
                   {{ (user.active ? 'common.yes' : 'common.no') | t }}
                 </span>
@@ -125,12 +125,11 @@
             <input id="phone" class="input" formControlName="phone" />
           </div>
           <div class="field">
-            <label class="label" for="role">{{ 'users.role' | t }}</label>
-            <select id="role" class="select" formControlName="role">
-              @for (role of roles; track role) {
-                <option [value]="role">{{ roleKey(role) | t }}</option>
-              }
-            </select>
+            <span class="label">{{ 'users.role' | t }}</span>
+            <span class="badge info" style="align-self: flex-start">
+              {{ 'users.roleTenantAdmin' | t }}
+            </span>
+            <span class="hint">{{ 'users.singleRoleHint' | t }}</span>
           </div>
           <div class="field">
             <label class="label" for="password">

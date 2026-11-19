@@ -5,6 +5,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
 import { ApiService } from '../../core/api.service';
+import { ConfirmService } from '../../core/confirm.service';
 import { FormatService } from '../../core/format.service';
 import { messageOf } from '../../core/http';
 import { I18nService } from '../../core/i18n.service';
@@ -38,6 +39,7 @@ export class ReadingsPage {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
   private readonly format = inject(FormatService);
   protected readonly i18n = inject(I18nService);
   protected readonly session = inject(SessionService);
@@ -259,8 +261,14 @@ export class ReadingsPage {
     });
   }
 
-  protected remove(reading: ReadingSummary): void {
-    if (!window.confirm(this.i18n.t('readings.deleteConfirm'))) {
+  protected async remove(reading: ReadingSummary): Promise<void> {
+    const confirmed = await this.confirm.confirm({
+      title: this.i18n.t('common.delete'),
+      message: this.i18n.t('readings.deleteConfirm'),
+      confirmLabel: this.i18n.t('common.delete'),
+      tone: 'danger',
+    });
+    if (!confirmed) {
       return;
     }
     this.api.deleteReading(reading.id).subscribe({
