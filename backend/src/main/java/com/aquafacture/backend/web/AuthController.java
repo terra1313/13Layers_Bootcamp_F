@@ -34,6 +34,12 @@ public class AuthController {
         return authService.login(request);
     }
 
+    /** Inscription libre : crée l'organisation et son administrateur, puis connecte l'utilisateur. */
+    @PostMapping("/register")
+    public ResponseEntity<AuthDtos.LoginResponse> register(@RequestBody AuthDtos.RegisterRequest request) {
+        return ResponseEntity.status(201).body(authService.register(request));
+    }
+
     /** Vérifie un code d'organisation avant la connexion (affiche le nom sur l'écran de connexion). */
     @GetMapping("/tenant-code")
     public ResponseEntity<Map<String, String>> tenantCode(@RequestParam String code) {

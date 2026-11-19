@@ -1,8 +1,17 @@
 package com.aquafacture.backend.web;
 
+import com.aquafacture.backend.domain.TenantSettings;
+import com.aquafacture.backend.pdf.ReportPdfService;
 import com.aquafacture.backend.service.ReportService;
+import com.aquafacture.backend.service.SettingsService;
+import com.aquafacture.backend.tenant.Tenant;
+import com.aquafacture.backend.tenant.TenantContext;
+import com.aquafacture.backend.tenant.TenantRepository;
 import com.aquafacture.backend.web.dto.ReportDtos;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -19,9 +28,18 @@ import java.util.List;
 public class ReportController {
 
     private final ReportService reportService;
+    private final ReportPdfService reportPdfService;
+    private final SettingsService settingsService;
+    private final TenantRepository tenantRepository;
 
-    public ReportController(ReportService reportService) {
+    public ReportController(ReportService reportService,
+                            ReportPdfService reportPdfService,
+                            SettingsService settingsService,
+                            TenantRepository tenantRepository) {
         this.reportService = reportService;
+        this.reportPdfService = reportPdfService;
+        this.settingsService = settingsService;
+        this.tenantRepository = tenantRepository;
     }
 
     /** Consommation mensuelle, consommateur par consommateur. */
@@ -33,6 +51,31 @@ public class ReportController {
         int targetYear = year != null ? year : today.getYear();
         int targetMonth = month != null ? month : today.getMonthValue();
         return reportService.monthlyConsumption(targetYear, targetMonth);
+    }
+
+    /** Rapport mensuel imprimable (PDF) : consommation et situation financière de chaque client. */
+    @GetMapping(value = "/monthly-consumption/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> monthlyConsumptionPdf(
+            @RequestParam(required = false) Integer year,
+            @RequestParam(required = false) Integer month) {
+        LocalDate today = LocalDate.now();
+        int targetYear = year != null ? year : today.getYear();
+        int targetMonth = month != null ? month : today.getMonthValue();
+
+        List<ReportDtos.ConsumerMonthlyConsumption> rows =
+                reportService.monthlyConsumption(targetYear, targetMonth);
+        TenantSettings settings = settingsService.getOrCreate();
+        Tenant tenant = tenantRepository.findById(TenantContext.require())
+                .orElseThrow(() -> new com.aquafacture.backend.common.exception.BusinessException(
+                        "Organisation introuvable.", 404));
+
+        byte[] pdf = reportPdfService.renderMonthlyReport(
+                targetYear, targetMonth, rows, tenant, settings);
+        String fileName = "rapport-mensuel-%d-%02d.pdf".formatted(targetYear, targetMonth);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + fileName + "\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdf);
     }
 
     /** Rapport global de consommation par consommateur sur une période. */

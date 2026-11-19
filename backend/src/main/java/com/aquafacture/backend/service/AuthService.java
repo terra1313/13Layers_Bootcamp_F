@@ -1,6 +1,8 @@
 package com.aquafacture.backend.service;
 
 import com.aquafacture.backend.common.exception.BusinessException;
+import com.aquafacture.backend.domain.TenantSettings;
+import com.aquafacture.backend.domain.TenantSettingsRepository;
 import com.aquafacture.backend.security.AppUser;
 import com.aquafacture.backend.security.AppUserRepository;
 import com.aquafacture.backend.security.CurrentUser;
@@ -13,7 +15,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.text.Normalizer;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.UUID;
 
 /**
@@ -24,6 +28,7 @@ public class AuthService {
 
     private final AppUserRepository userRepository;
     private final TenantRepository tenantRepository;
+    private final TenantSettingsRepository settingsRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final CurrentUser currentUser;
@@ -31,12 +36,14 @@ public class AuthService {
 
     public AuthService(AppUserRepository userRepository,
                        TenantRepository tenantRepository,
+                       TenantSettingsRepository settingsRepository,
                        PasswordEncoder passwordEncoder,
                        JwtService jwtService,
                        CurrentUser currentUser,
                        AuditService auditService) {
         this.userRepository = userRepository;
         this.tenantRepository = tenantRepository;
+        this.settingsRepository = settingsRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.currentUser = currentUser;
@@ -81,6 +88,96 @@ public class AuthService {
                 jwtService.getValiditySeconds(),
                 toUserSummary(user, tenant),
                 tenant == null ? null : toTenantSummary(tenant));
+    }
+
+    /**
+     * Inscription d'un nouveau forage : création de l'organisation, des paramètres par défaut
+     * et du compte administrateur, puis connexion immédiate.
+     */
+    @Transactional
+    public AuthDtos.LoginResponse register(AuthDtos.RegisterRequest request) {
+        if (request == null) {
+            throw new BusinessException("Le formulaire d'inscription est incomplet.", 400);
+        }
+
+        String organizationName = trimToNull(request.organizationName());
+        String fullName = trimToNull(request.fullName());
+        String username = trimToNull(request.username());
+        String password = request.password();
+        String email = trimToNull(request.email());
+        String phone = trimToNull(request.phone());
+
+        if (organizationName == null) {
+            throw new BusinessException("Le nom de l'organisation est obligatoire.", 400);
+        }
+        if (organizationName.length() > 150) {
+            throw new BusinessException("Le nom de l'organisation ne peut pas dépasser 150 caractères.", 400);
+        }
+        if (fullName == null) {
+            throw new BusinessException("Le nom complet de l'administrateur est obligatoire.", 400);
+        }
+        if (fullName.length() > 150) {
+            throw new BusinessException("Le nom complet ne peut pas dépasser 150 caractères.", 400);
+        }
+        if (username == null || !username.matches("[A-Za-z0-9._-]{3,80}")) {
+            throw new BusinessException(
+                    "L'identifiant doit contenir de 3 à 80 caractères (lettres, chiffres, point, tiret ou souligné).",
+                    400);
+        }
+        if (password == null || password.length() < 8) {
+            throw new BusinessException("Le mot de passe doit contenir au moins 8 caractères.", 400);
+        }
+        if (email != null && !email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
+            throw new BusinessException("L'adresse courriel n'est pas valide.", 400);
+        }
+
+        String code = normalizeCode(request.tenantCode() == null || request.tenantCode().isBlank()
+                ? organizationName
+                : request.tenantCode());
+        if (code.length() < 3) {
+            throw new BusinessException(
+                    "Le code de l'organisation doit contenir au moins 3 caractères.", 400);
+        }
+        if (tenantRepository.existsByCode(code)) {
+            throw new BusinessException("Ce code d'organisation est déjà utilisé. Choisissez-en un autre.", 409);
+        }
+
+        Tenant tenant = new Tenant();
+        tenant.setCode(code);
+        tenant.setName(organizationName);
+        tenant.setLegalName(organizationName);
+        tenant.setEmail(email);
+        tenant.setPhone(phone);
+        tenant.setCurrency("XOF");
+        tenant.setLocale("fr-FR");
+        tenant.setActive(true);
+        Tenant savedTenant = tenantRepository.save(tenant);
+
+        TenantSettings settings = new TenantSettings();
+        settings.setTenantId(savedTenant.getId());
+        settings.setCurrency("XOF");
+        settings.setLanguage("fr");
+        settingsRepository.save(settings);
+
+        AppUser user = new AppUser();
+        user.setTenantId(savedTenant.getId());
+        user.setUsername(username);
+        user.setFullName(fullName);
+        user.setEmail(email);
+        user.setPhone(phone);
+        user.setRole(Role.TENANT_ADMIN);
+        user.setActive(true);
+        user.setPasswordHash(passwordEncoder.encode(password));
+        user.setLastLoginAt(Instant.now());
+        userRepository.save(user);
+
+        String token = jwtService.issue(user, savedTenant);
+        return new AuthDtos.LoginResponse(
+                token,
+                "Bearer",
+                jwtService.getValiditySeconds(),
+                toUserSummary(user, savedTenant),
+                toTenantSummary(savedTenant));
     }
 
     @Transactional(readOnly = true)
@@ -131,6 +228,26 @@ public class AuthService {
 
     private static BusinessException invalidCredentials() {
         return new BusinessException("Identifiants invalides ou organisation inconnue.", 401);
+    }
+
+    private static String trimToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
+    }
+
+    /** Transforme un libellé libre en code d'organisation (slug) : « Forage Sahel » → forage-sahel. */
+    private static String normalizeCode(String value) {
+        String slug = Normalizer.normalize(value, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9]+", "-")
+                .replaceAll("(^-+|-+$)", "");
+        if (slug.length() > 50) {
+            slug = slug.substring(0, 50).replaceAll("-+$", "");
+        }
+        return slug;
     }
 
     private static String safe(String value, String fallback) {

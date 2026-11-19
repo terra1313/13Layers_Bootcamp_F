@@ -15,6 +15,21 @@ public final class AuthDtos {
     public record LoginRequest(String tenantCode, String username, String password) {
     }
 
+    /**
+     * Inscription libre d'un propriétaire de forage : crée l'organisation et son compte
+     * administrateur, puis connecte immédiatement l'utilisateur.
+     */
+    public record RegisterRequest(
+            String organizationName,
+            String tenantCode,
+            String fullName,
+            String username,
+            String email,
+            String phone,
+            String password
+    ) {
+    }
+
     public record LoginResponse(
             String token,
             String tokenType,

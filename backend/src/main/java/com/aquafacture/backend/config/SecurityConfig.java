@@ -62,7 +62,7 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/auth/login", "/auth/register").permitAll()
                         .requestMatchers("/auth/tenant-code", "/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers("/tenants/**").hasRole("SUPER_ADMIN")
                         .requestMatchers("/users/**").hasAnyRole("SUPER_ADMIN", "TENANT_ADMIN")
