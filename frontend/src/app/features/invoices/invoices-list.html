@@ -42,7 +42,7 @@
       >
         <option value="">{{ 'common.all' | t }}</option>
         @for (consumer of consumers(); track consumer.id) {
-          <option [value]="consumer.id">{{ consumer.fullName }} — {{ consumer.code }}</option>
+          <option [value]="consumer.id">{{ consumer.fullName }} â€” {{ consumer.code }}</option>
         }
       </select>
     </div>
@@ -105,12 +105,12 @@
         <tbody>
           @for (invoice of r.content; track invoice.id) {
             <tr>
-              <td>
+              <td [attr.data-label]="'invoices.number' | t">
                 <a class="table-link mono" [routerLink]="['/invoices', invoice.id]">
                   {{ invoice.number ?? ('invoices.noNumber' | t) }}
                 </a>
               </td>
-              <td>
+              <td [attr.data-label]="'invoices.consumer' | t">
                 {{ invoice.consumerName }}
                 <div class="cell-sub">
                   @if (invoice.penaltyPeriods > 0) {
@@ -118,8 +118,8 @@
                   }
                 </div>
               </td>
-              <td>{{ invoice.issueDate | shortDate }}</td>
-              <td>
+              <td [attr.data-label]="'invoices.issueDate' | t">{{ invoice.issueDate | shortDate }}</td>
+              <td [attr.data-label]="'invoices.dueDate' | t">
                 {{ invoice.dueDate | shortDate }}
                 @if (invoice.daysOverdue > 0) {
                   <div class="cell-sub" style="color: var(--danger)">
@@ -127,13 +127,13 @@
                   </div>
                 }
               </td>
-              <td class="num">{{ invoice.consumption | volume }}</td>
-              <td class="num strong">{{ invoice.totalAmount | money }}</td>
-              <td class="num">{{ invoice.amountPaid | money }}</td>
-              <td class="num">
+              <td class="num" [attr.data-label]="'invoices.consumption' | t">{{ invoice.consumption | volume }}</td>
+              <td class="num strong" [attr.data-label]="'invoices.total' | t">{{ invoice.totalAmount | money }}</td>
+              <td class="num" [attr.data-label]="'invoices.paid' | t">{{ invoice.amountPaid | money }}</td>
+              <td class="num" [attr.data-label]="'invoices.balance' | t">
                 <span class="money" [class.negative]="invoice.balance > 0">{{ invoice.balance | money }}</span>
               </td>
-              <td>
+              <td [attr.data-label]="'common.status' | t">
                 <span class="badge" [class]="'badge ' + statusTone(invoice.status)">
                   {{ statusKey(invoice.status) | t }}
                 </span>

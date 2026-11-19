@@ -4,9 +4,9 @@
       <app-icon name="chevronLeft" [size]="15" />
       {{ 'nav.consumers' | t }}
     </a>
-    <h1>{{ detail()?.consumer?.fullName ?? '…' }}</h1>
+    <h1>{{ detail()?.consumer?.fullName ?? 'â€¦' }}</h1>
     <p class="page-subtitle">
-      {{ detail()?.consumer?.code }} · {{ detail()?.consumer?.district || '—' }}
+      {{ detail()?.consumer?.code }} Â· {{ detail()?.consumer?.district || 'â€”' }}
     </p>
   </div>
   @if (detail(); as d) {
@@ -98,12 +98,12 @@
             <tbody>
               @for (reading of readings(); track reading.id) {
                 <tr>
-                  <td class="strong">{{ reading.readingDate | shortDate }}</td>
-                  <td class="num">{{ reading.previousIndex | amount }}</td>
-                  <td class="num">{{ reading.currentIndex | amount }}</td>
-                  <td class="num strong">{{ reading.consumption | volume }}</td>
-                  <td class="cell-sub">
-                    {{ reading.periodStart | shortDate }} → {{ reading.periodEnd | shortDate }}
+                  <td class="strong" [attr.data-label]="'readings.readingDate' | t">{{ reading.readingDate | shortDate }}</td>
+                  <td class="num" [attr.data-label]="'readings.previousIndex' | t">{{ reading.previousIndex | amount }}</td>
+                  <td class="num" [attr.data-label]="'readings.currentIndex' | t">{{ reading.currentIndex | amount }}</td>
+                  <td class="num strong" [attr.data-label]="'readings.consumption' | t">{{ reading.consumption | volume }}</td>
+                  <td class="cell-sub" [attr.data-label]="'common.period' | t">
+                    {{ reading.periodStart | shortDate }} â†’ {{ reading.periodEnd | shortDate }}
                   </td>
                 </tr>
               } @empty {
@@ -135,19 +135,19 @@
             <tbody>
               @for (invoice of invoices(); track invoice.id) {
                 <tr>
-                  <td>
+                  <td [attr.data-label]="'invoices.number' | t">
                     <a class="table-link" [routerLink]="['/invoices', invoice.id]">
                       {{ invoice.number ?? ('invoices.noNumber' | t) }}
                     </a>
                   </td>
-                  <td>{{ invoice.issueDate | shortDate }}</td>
-                  <td>
+                  <td [attr.data-label]="'common.date' | t">{{ invoice.issueDate | shortDate }}</td>
+                  <td [attr.data-label]="'common.status' | t">
                     <span class="badge" [class]="'badge ' + invoiceTone(invoice.status)">
                       {{ invoiceKey(invoice.status) | t }}
                     </span>
                   </td>
-                  <td class="num">{{ invoice.totalAmount | money }}</td>
-                  <td class="num">
+                  <td class="num" [attr.data-label]="'invoices.total' | t">{{ invoice.totalAmount | money }}</td>
+                  <td class="num" [attr.data-label]="'invoices.balance' | t">
                     <span class="money" [class.negative]="invoice.balance > 0">
                       {{ invoice.balance | money }}
                     </span>
@@ -172,13 +172,13 @@
             <dt>{{ 'consumers.code' | t }}</dt>
             <dd class="mono">{{ d.consumer.code }}</dd>
             <dt>{{ 'consumers.phone' | t }}</dt>
-            <dd>{{ d.consumer.phone || '—' }}</dd>
+            <dd>{{ d.consumer.phone || 'â€”' }}</dd>
             <dt>{{ 'consumers.email' | t }}</dt>
-            <dd class="truncate">{{ d.consumer.email || '—' }}</dd>
+            <dd class="truncate">{{ d.consumer.email || 'â€”' }}</dd>
             <dt>{{ 'consumers.address' | t }}</dt>
-            <dd>{{ d.consumer.address || '—' }}</dd>
+            <dd>{{ d.consumer.address || 'â€”' }}</dd>
             <dt>{{ 'consumers.district' | t }}</dt>
-            <dd>{{ d.consumer.district || '—' }}</dd>
+            <dd>{{ d.consumer.district || 'â€”' }}</dd>
             <dt>{{ 'consumers.meter' | t }}</dt>
             <dd class="mono">{{ d.consumer.meterSerialNumber || ('consumers.noMeter' | t) }}</dd>
             <dt>{{ 'consumers.lastConsumption' | t }}</dt>

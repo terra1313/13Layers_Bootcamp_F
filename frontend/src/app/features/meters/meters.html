@@ -66,20 +66,20 @@
         <tbody>
           @for (meter of filtered(); track meter.id) {
             <tr>
-              <td class="strong mono">{{ meter.serialNumber }}</td>
-              <td>
-                {{ meter.consumerName || '—' }}
+              <td class="strong mono" [attr.data-label]="'meters.serialNumber' | t">{{ meter.serialNumber }}</td>
+              <td [attr.data-label]="'meters.consumer' | t">
+                {{ meter.consumerName || 'â€”' }}
                 <div class="cell-sub">{{ meter.consumerId ? '' : ('meters.unassigned' | t) }}</div>
               </td>
-              <td>
-                {{ meter.type || '—' }}
+              <td [attr.data-label]="'meters.type' | t">
+                {{ meter.type || 'â€”' }}
                 @if (meter.diameterMm) {
                   <div class="cell-sub">{{ meter.diameterMm }} mm</div>
                 }
               </td>
-              <td class="num">{{ meter.lastIndex ?? 0 }}</td>
-              <td>{{ meter.installationDate | shortDate }}</td>
-              <td>
+              <td class="num" [attr.data-label]="'meters.lastIndex' | t">{{ meter.lastIndex ?? 0 }}</td>
+              <td [attr.data-label]="'meters.installationDate' | t">{{ meter.installationDate | shortDate }}</td>
+              <td [attr.data-label]="'meters.lastMaintenance' | t">
                 {{ meter.lastMaintenanceDate | shortDate }}
                 @if (meter.nextMaintenanceDate) {
                   <div class="cell-sub">
@@ -87,7 +87,7 @@
                   </div>
                 }
               </td>
-              <td>
+              <td [attr.data-label]="'common.status' | t">
                 <span class="badge" [class]="'badge ' + statusTone(meter.status)">
                   {{ statusKey(meter.status) | t }}
                 </span>
@@ -155,7 +155,7 @@
             <select id="consumerId" class="select" formControlName="consumerId">
               <option value="">{{ 'meters.unassigned' | t }}</option>
               @for (consumer of consumers(); track consumer.id) {
-                <option [value]="consumer.id">{{ consumer.fullName }} — {{ consumer.code }}</option>
+                <option [value]="consumer.id">{{ consumer.fullName }} â€” {{ consumer.code }}</option>
               }
             </select>
           </div>

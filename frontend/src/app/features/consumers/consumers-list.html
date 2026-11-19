@@ -76,27 +76,27 @@
           <tbody>
             @for (consumer of r.content; track consumer.id) {
               <tr>
-                <td>
+                <td [attr.data-label]="'consumers.fullName' | t">
                   <a class="table-link" [routerLink]="['/consumers', consumer.id]">{{ consumer.fullName }}</a>
                   <div class="cell-sub">{{ consumer.code }}</div>
                 </td>
-                <td>{{ consumer.district || '—' }}</td>
-                <td>{{ consumer.phone || '—' }}</td>
-                <td>
+                <td [attr.data-label]="'consumers.district' | t">{{ consumer.district || 'â€”' }}</td>
+                <td [attr.data-label]="'consumers.phone' | t">{{ consumer.phone || 'â€”' }}</td>
+                <td [attr.data-label]="'consumers.meter' | t">
                   @if (consumer.meterSerialNumber) {
                     <span class="mono">{{ consumer.meterSerialNumber }}</span>
-                    <div class="cell-sub">{{ consumer.lastIndex ?? 0 }} m³</div>
+                    <div class="cell-sub">{{ consumer.lastIndex ?? 0 }} mÂ³</div>
                   } @else {
                     <span class="muted">{{ 'consumers.noMeter' | t }}</span>
                   }
                 </td>
-                <td class="num">
+                <td class="num" [attr.data-label]="'consumers.outstanding' | t">
                   <span class="money" [class.negative]="consumer.outstandingBalance > 0">
                     {{ money(consumer.outstandingBalance) }}
                   </span>
                   <div class="cell-sub">{{ consumer.invoiceCount }} {{ 'consumers.invoiceCount' | t }}</div>
                 </td>
-                <td>
+                <td [attr.data-label]="'common.status' | t">
                   <span class="badge" [class]="'badge ' + statusTone(consumer.status)">
                     {{ statusKey(consumer.status) | t }}
                   </span>

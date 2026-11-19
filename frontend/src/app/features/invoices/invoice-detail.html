@@ -14,7 +14,7 @@
     </h1>
     <p class="page-subtitle">
       @if (detail(); as d) {
-        {{ d.consumerName }} · {{ 'invoices.issueDate' | t }} {{ d.issueDate | shortDate }} ·
+        {{ d.consumerName }} Â· {{ 'invoices.issueDate' | t }} {{ d.issueDate | shortDate }} Â·
         {{ 'invoices.dueDate' | t }} {{ d.dueDate | shortDate }}
       }
     </p>
@@ -71,7 +71,7 @@
       </div>
       <span class="stat-value">{{ d.totalAmount | money }}</span>
       <span class="stat-hint">
-        {{ d.consumption | volume }} · {{ d.unitPrice | money }}/m³
+        {{ d.consumption | volume }} Â· {{ d.unitPrice | money }}/mÂ³
       </span>
     </div>
 
@@ -98,10 +98,10 @@
       </span>
       <span class="stat-hint">
         @if (d.daysOverdue > 0) {
-          {{ d.daysOverdue }} {{ 'invoices.daysOverdue' | t }} · {{ d.penaltyPeriods }}
-          {{ 'invoices.penaltyPeriods' | t }} · {{ d.penaltyAmount | money }}
+          {{ d.daysOverdue }} {{ 'invoices.daysOverdue' | t }} Â· {{ d.penaltyPeriods }}
+          {{ 'invoices.penaltyPeriods' | t }} Â· {{ d.penaltyAmount | money }}
         } @else {
-          {{ 'common.period' | t }} : {{ d.periodStart | shortDate }} → {{ d.periodEnd | shortDate }}
+          {{ 'common.period' | t }} : {{ d.periodStart | shortDate }} â†’ {{ d.periodEnd | shortDate }}
         }
       </span>
     </div>
@@ -127,10 +127,10 @@
             <tbody>
               @for (line of d.lines; track line.id) {
                 <tr>
-                  <td>{{ line.designation }}</td>
-                  <td class="num">{{ line.quantity | amount }}</td>
-                  <td class="num">{{ line.unitPrice | money }}</td>
-                  <td class="num strong">{{ line.amount | money }}</td>
+                  <td [attr.data-label]="'invoices.lines' | t">{{ line.designation }}</td>
+                  <td class="num" [attr.data-label]="'common.quantity' | t">{{ line.quantity | amount }}</td>
+                  <td class="num" [attr.data-label]="'invoices.unitPrice' | t">{{ line.unitPrice | money }}</td>
+                  <td class="num strong" [attr.data-label]="'common.amount' | t">{{ line.amount | money }}</td>
                 </tr>
               } @empty {
                 <tr>
@@ -152,7 +152,7 @@
               @if (d.penaltyAmount) {
                 <tr>
                   <td colspan="3" class="num muted">
-                    {{ 'invoices.penalty' | t }} ({{ d.penaltyPeriods }} × {{ d.penaltyRate }} %)
+                    {{ 'invoices.penalty' | t }} ({{ d.penaltyPeriods }} Ã— {{ d.penaltyRate }} %)
                   </td>
                   <td class="num">{{ d.penaltyAmount | money }}</td>
                 </tr>
@@ -164,7 +164,7 @@
               @if (d.amountPaid) {
                 <tr>
                   <td colspan="3" class="num muted">{{ 'invoices.paid' | t }}</td>
-                  <td class="num">− {{ d.amountPaid | money }}</td>
+                  <td class="num">âˆ’ {{ d.amountPaid | money }}</td>
                 </tr>
                 <tr>
                   <td colspan="3" class="num"><strong>{{ 'invoices.balance' | t }}</strong></td>
@@ -205,11 +205,11 @@
             <tbody>
               @for (payment of d.payments; track payment.id) {
                 <tr>
-                  <td class="mono strong">{{ payment.receiptNumber }}</td>
-                  <td>{{ payment.paymentDate | shortDate }}</td>
-                  <td>{{ paymentMethod(payment.method) | t }}</td>
-                  <td class="cell-sub">{{ payment.reference || '—' }}</td>
-                  <td class="num strong">{{ payment.amount | money }}</td>
+                  <td class="mono strong" [attr.data-label]="'payments.receipt' | t">{{ payment.receiptNumber }}</td>
+                  <td [attr.data-label]="'payments.date' | t">{{ payment.paymentDate | shortDate }}</td>
+                  <td [attr.data-label]="'payments.method' | t">{{ paymentMethod(payment.method) | t }}</td>
+                  <td class="cell-sub" [attr.data-label]="'payments.reference' | t">{{ payment.reference || 'â€”' }}</td>
+                  <td class="num strong" [attr.data-label]="'common.amount' | t">{{ payment.amount | money }}</td>
                   <td class="actions">
                     <button
                       type="button"
@@ -240,13 +240,13 @@
           <p class="small muted" style="margin: 0 0 0.5rem">{{ d.consumerCode }}</p>
           <dl class="kv">
             <dt>{{ 'consumers.phone' | t }}</dt>
-            <dd>{{ d.consumerPhone || '—' }}</dd>
+            <dd>{{ d.consumerPhone || 'â€”' }}</dd>
             <dt>{{ 'consumers.address' | t }}</dt>
-            <dd>{{ d.consumerAddress || '—' }}</dd>
+            <dd>{{ d.consumerAddress || 'â€”' }}</dd>
             <dt>{{ 'consumers.district' | t }}</dt>
-            <dd>{{ d.consumerDistrict || '—' }}</dd>
+            <dd>{{ d.consumerDistrict || 'â€”' }}</dd>
             <dt>{{ 'meters.serialNumber' | t }}</dt>
-            <dd class="mono">{{ d.meterSerialNumber || '—' }}</dd>
+            <dd class="mono">{{ d.meterSerialNumber || 'â€”' }}</dd>
           </dl>
           <a class="btn btn-sm btn-ghost" [routerLink]="['/consumers', d.consumerId]">
             {{ 'common.details' | t }}
@@ -264,7 +264,7 @@
             <dt>{{ 'invoices.dueDate' | t }}</dt>
             <dd>{{ d.dueDate | shortDate }}</dd>
             <dt>{{ 'common.period' | t }}</dt>
-            <dd>{{ d.periodStart | shortDate }} → {{ d.periodEnd | shortDate }}</dd>
+            <dd>{{ d.periodStart | shortDate }} â†’ {{ d.periodEnd | shortDate }}</dd>
             <dt>{{ 'invoices.previousIndex' | t }}</dt>
             <dd>{{ d.previousIndex | amount }}</dd>
             <dt>{{ 'invoices.currentIndex' | t }}</dt>

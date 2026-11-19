@@ -1089,13 +1089,27 @@ table.table .actions {
 }
 
 .modal {
+  display: flex;
   width: 100%;
   max-width: 460px;
+  max-height: calc(100vh - 2rem);
+  flex-direction: column;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shadow-md);
   animation: pop 0.15s ease-out;
+}
+
+.modal-sm {
+  max-width: 420px;
+}
+
+.confirm-message {
+  margin: 0 0 0.8rem;
+  color: var(--text-2);
+  line-height: 1.55;
+  white-space: pre-line;
 }
 
 @keyframes pop {
@@ -1106,6 +1120,7 @@ table.table .actions {
 }
 
 .modal-head {
+  flex: none;
   padding: 1rem 1.15rem 0.5rem;
 }
 
@@ -1114,6 +1129,7 @@ table.table .actions {
 }
 
 .modal-body {
+  overflow-y: auto;
   padding: 0.35rem 1.15rem 1rem;
   color: var(--text-2);
   font-size: 0.88rem;
@@ -1121,6 +1137,8 @@ table.table .actions {
 
 .modal-foot {
   display: flex;
+  flex: none;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.5rem;
   padding: 0.85rem 1.15rem;
@@ -1448,6 +1466,35 @@ table.table .actions {
   margin-bottom: 1.4rem;
 }
 
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  margin-bottom: 1.2rem;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface-2);
+}
+
+.auth-tabs button {
+  padding: 0.48rem 0.6rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.auth-tabs button.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+
 .demo-box {
   margin-top: 1.1rem;
   padding: 0.75rem 0.85rem;
@@ -1474,9 +1521,7 @@ table.table .actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
-}
-
-.check {
+}.check {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -1670,6 +1715,267 @@ table.table .actions {
   }
   .page-head {
     align-items: flex-start;
+  }
+}
+
+/* ------------------------------------------------------------------ petits écrans */
+@media (max-width: 860px) {
+  /* Les tableaux deviennent des fiches lisibles : plus de défilement horizontal. */
+  .table-scroll {
+    overflow: visible;
+  }
+
+  table.table,
+  table.table tbody,
+  table.table tfoot,
+  table.table tr,
+  table.table td {
+    display: block;
+    width: 100%;
+  }
+
+  table.table thead {
+    display: none;
+  }
+
+  table.table tbody tr {
+    margin: 0.7rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+
+  table.table tbody tr:hover {
+    background: var(--surface);
+  }
+
+  table.table td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.9rem;
+    padding: 0.55rem 0.8rem;
+    border-bottom: 1px solid var(--border);
+    text-align: right;
+    white-space: normal;
+  }
+
+  table.table td::before {
+    content: attr(data-label);
+    flex: 0 0 40%;
+    padding-top: 0.08rem;
+    color: var(--muted);
+    font-size: 0.69rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-transform: uppercase;
+  }
+
+  table.table td:not([data-label])::before,
+  table.table td[data-label='']::before {
+    display: none;
+  }
+
+  table.table td:last-child {
+    border-bottom: 0;
+  }
+
+  table.table td.actions {
+    width: 100%;
+    justify-content: flex-end;
+    padding-top: 0.45rem;
+    padding-bottom: 0.55rem;
+  }
+
+  table.table td.actions::before {
+    display: none;
+  }
+
+  table.table td.num {
+    text-align: right;
+    white-space: normal;
+  }
+
+  table.table td[colspan] {
+    display: block;
+    padding: 0.9rem;
+    text-align: center;
+  }
+
+  table.table td[colspan]::before {
+    display: none;
+  }
+
+  table.table tfoot {
+    margin: 0 0.8rem 0.8rem;
+  }
+
+  table.table tfoot tr {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    background: var(--surface-2);
+  }
+
+  table.table tfoot td {
+    display: block;
+    flex: 1 1 46%;
+    padding: 0.45rem 0.7rem;
+    border: 0;
+    text-align: right;
+  }
+
+  table.table tfoot td[colspan] {
+    flex: 1 1 100%;
+    text-align: left;
+  }
+
+  table.table tfoot td[colspan]::before,
+  table.table tfoot td::before {
+    display: none;
+  }
+
+  .kv {
+    grid-template-columns: minmax(100px, 38%) 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .toolbar {
+    align-items: stretch;
+    padding: 0.8rem;
+  }
+
+  .toolbar .field,
+  .toolbar .search,
+  .toolbar .select {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: none;
+    min-width: 0 !important;
+  }
+
+  .toolbar .select {
+    width: 100%;
+  }
+
+  .toolbar .topbar-spacer {
+    display: none;
+  }
+
+  .toolbar > .btn {
+    flex: 1 1 auto;
+  }
+
+  .page-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .page-actions {
+    width: 100%;
+  }
+
+  .page-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .pager {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .pager .pages {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .modal-foot .btn {
+    flex: 1 1 120px;
+  }
+
+  .topbar-title span {
+    display: none;
+  }
+
+  .toasts {
+    left: 0.7rem;
+    right: 0.7rem;
+    bottom: 0.7rem;
+    max-width: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .page-head {
+    align-items: stretch;
+  }
+
+  .page {
+    padding: 1rem 0.8rem 2rem;
+  }
+
+  .topbar {
+    gap: 0.45rem;
+    padding: 0.5rem 0.7rem;
+  }
+
+  .topbar-title strong {
+    font-size: 0.88rem;
+  }
+
+  .user-button {
+    padding-right: 0.35rem;
+  }
+
+  .auth-form-side {
+    align-items: start;
+    padding: 1.4rem 1rem 2.5rem;
+  }
+
+  .auth-card {
+    max-width: none;
+  }
+
+  .modal-backdrop {
+    align-items: end;
+    padding: 0.5rem;
+  }
+
+  .modal {
+    max-height: calc(100vh - 1rem);
+    border-radius: 16px;
+  }
+
+  .modal-foot {
+    flex-direction: column-reverse;
+  }
+
+  .modal-foot .btn {
+    width: 100%;
+  }
+
+  .kv {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.15rem;
+  }
+
+  .kv dt {
+    margin-top: 0.45rem;
+    font-size: 0.75rem;
+  }
+
+  .kv dd {
+    margin-bottom: 0.15rem;
+  }
+
+  .empty {
+    padding: 2rem 0.8rem;
   }
 }
 

@@ -57,7 +57,7 @@
         <option value="">{{ 'common.all' | t }}</option>
         @for (invoice of invoices(); track invoice.id) {
           <option [value]="invoice.id">
-            {{ invoice.number ?? ('invoices.noNumber' | t) }} — {{ invoice.consumerName }} ({{ invoice.balance | money }})
+            {{ invoice.number ?? ('invoices.noNumber' | t) }} â€” {{ invoice.consumerName }} ({{ invoice.balance | money }})
           </option>
         }
       </select>
@@ -124,21 +124,21 @@
         <tbody>
           @for (payment of filtered(); track payment.id) {
             <tr>
-              <td class="mono strong">{{ payment.receiptNumber }}</td>
-              <td>
+              <td class="mono strong" [attr.data-label]="'payments.receipt' | t">{{ payment.receiptNumber }}</td>
+              <td [attr.data-label]="'payments.invoice' | t">
                 @if (payment.invoiceNumber) {
                   <a class="table-link mono" [routerLink]="['/invoices', payment.invoiceId]">
                     {{ payment.invoiceNumber }}
                   </a>
                 } @else {
-                  —
+                  â€”
                 }
               </td>
-              <td>{{ payment.consumerName || '—' }}</td>
-              <td>{{ payment.paymentDate | shortDate }}</td>
-              <td>{{ methodKey(payment.method) | t }}</td>
-              <td class="cell-sub">{{ payment.reference || '—' }}</td>
-              <td class="num strong">{{ payment.amount | money }}</td>
+              <td [attr.data-label]="'payments.consumer' | t">{{ payment.consumerName || 'â€”' }}</td>
+              <td [attr.data-label]="'payments.date' | t">{{ payment.paymentDate | shortDate }}</td>
+              <td [attr.data-label]="'payments.method' | t">{{ methodKey(payment.method) | t }}</td>
+              <td class="cell-sub" [attr.data-label]="'payments.reference' | t">{{ payment.reference || 'â€”' }}</td>
+              <td class="num strong" [attr.data-label]="'common.amount' | t">{{ payment.amount | money }}</td>
               <td class="actions">
                 <div class="btn-group" style="justify-content: flex-end">
                   <button
@@ -185,15 +185,15 @@
               <option value="">{{ 'payments.selectInvoice' | t }}</option>
               @for (invoice of invoices(); track invoice.id) {
                 <option [value]="invoice.id">
-                  {{ invoice.number ?? ('invoices.noNumber' | t) }} — {{ invoice.consumerName }}
-                  — {{ invoice.balance | money }}
+                  {{ invoice.number ?? ('invoices.noNumber' | t) }} â€” {{ invoice.consumerName }}
+                  â€” {{ invoice.balance | money }}
                 </option>
               }
             </select>
             @if (selectedInvoice(); as invoice) {
               <span class="hint">
                 {{ 'payments.remaining' | t: { value: (invoice.balance | money) } }}
-                · {{ statusKey(invoice.status) | t }}
+                Â· {{ statusKey(invoice.status) | t }}
               </span>
             } @else if (invoices().length === 0) {
               <span class="error-text">{{ 'payments.noInvoices' | t }}</span>

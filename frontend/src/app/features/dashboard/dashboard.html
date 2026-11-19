@@ -1,4 +1,4 @@
-﻿<div class="page-head">
+<div class="page-head">
   <div class="title-block">
     <h1>{{ 'dashboard.title' | t }}</h1>
     <p class="page-subtitle">{{ 'dashboard.subtitle' | t }}</p>
@@ -167,15 +167,15 @@
             <tbody>
               @for (consumer of s.topConsumers; track consumer.consumerId) {
                 <tr>
-                  <td>
+                  <td [attr.data-label]="'reports.consumer' | t">
                     <a class="table-link" [routerLink]="['/consumers', consumer.consumerId]">
                       {{ consumer.name }}
                     </a>
                     <div class="cell-sub">{{ consumer.code }}</div>
                   </td>
-                  <td class="num">{{ volume(consumer.consumption) }}</td>
-                  <td class="num">{{ money(consumer.billedAmount) }}</td>
-                  <td class="num">
+                  <td class="num" [attr.data-label]="'reports.consumption' | t">{{ volume(consumer.consumption) }}</td>
+                  <td class="num" [attr.data-label]="'reports.billed' | t">{{ money(consumer.billedAmount) }}</td>
+                  <td class="num" [attr.data-label]="'reports.balance' | t">
                     <span class="money" [class.negative]="consumer.balance > 0">
                       {{ money(consumer.balance) }}
                     </span>
@@ -237,7 +237,7 @@
               <tbody>
                 @for (invoice of overdue(); track invoice.id) {
                   <tr>
-                    <td>
+                    <td [attr.data-label]="'reports.consumer' | t">
                       <a class="table-link" [routerLink]="['/invoices', invoice.id]">
                         {{ invoice.consumerName }}
                       </a>
@@ -245,7 +245,7 @@
                         {{ invoice.number }} Â· {{ 'invoices.dueDate' | t }} {{ invoice.dueDate | shortDate }}
                       </div>
                     </td>
-                    <td class="num">
+                    <td class="num" [attr.data-label]="'invoices.balance' | t">
                       <span class="money negative">{{ invoice.balance | money }}</span>
                       <div class="cell-sub">{{ invoice.daysOverdue }} {{ 'unit.days' | t }}</div>
                     </td>

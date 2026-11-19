@@ -25,7 +25,7 @@
       >
         <option value="">{{ 'common.all' | t }}</option>
         @for (consumer of consumers(); track consumer.id) {
-          <option [value]="consumer.id">{{ consumer.fullName }} — {{ consumer.code }}</option>
+          <option [value]="consumer.id">{{ consumer.fullName }} â€” {{ consumer.code }}</option>
         }
       </select>
     </div>
@@ -85,17 +85,17 @@
         <tbody>
           @for (reading of readings(); track reading.id) {
             <tr>
-              <td class="strong">{{ reading.readingDate | shortDate }}</td>
-              <td>
-                {{ reading.consumerName || '—' }}
+              <td class="strong" [attr.data-label]="'readings.readingDate' | t">{{ reading.readingDate | shortDate }}</td>
+              <td [attr.data-label]="'readings.consumer' | t">
+                {{ reading.consumerName || 'â€”' }}
                 <div class="cell-sub">{{ reading.notes || '' }}</div>
               </td>
-              <td class="mono">{{ reading.meterSerialNumber || '—' }}</td>
-              <td class="num">{{ reading.previousIndex | amount }}</td>
-              <td class="num">{{ reading.currentIndex | amount }}</td>
-              <td class="num strong">{{ reading.consumption | volume }}</td>
-              <td class="cell-sub">
-                {{ reading.periodStart | shortDate }} → {{ reading.periodEnd | shortDate }}
+              <td class="mono" [attr.data-label]="'readings.meter' | t">{{ reading.meterSerialNumber || 'â€”' }}</td>
+              <td class="num" [attr.data-label]="'readings.previousIndex' | t">{{ reading.previousIndex | amount }}</td>
+              <td class="num" [attr.data-label]="'readings.currentIndex' | t">{{ reading.currentIndex | amount }}</td>
+              <td class="num strong" [attr.data-label]="'readings.consumption' | t">{{ reading.consumption | volume }}</td>
+              <td class="cell-sub" [attr.data-label]="'common.period' | t">
+                {{ reading.periodStart | shortDate }} â†’ {{ reading.periodEnd | shortDate }}
               </td>
               <td class="actions">
                 <div class="btn-group" style="justify-content: flex-end">
@@ -146,7 +146,7 @@
             >
               <option value="">{{ 'common.select' | t }}</option>
               @for (consumer of withMeter(); track consumer.id) {
-                <option [value]="consumer.id">{{ consumer.fullName }} — {{ consumer.code }}</option>
+                <option [value]="consumer.id">{{ consumer.fullName }} â€” {{ consumer.code }}</option>
               }
             </select>
           </div>
@@ -164,7 +164,7 @@
               <option value="">{{ 'common.select' | t }}</option>
               @for (meter of meters(); track meter.id) {
                 <option [value]="meter.id">
-                  {{ meter.serialNumber }}{{ meter.consumerName ? ' — ' + meter.consumerName : '' }}
+                  {{ meter.serialNumber }}{{ meter.consumerName ? ' â€” ' + meter.consumerName : '' }}
                 </option>
               }
             </select>
