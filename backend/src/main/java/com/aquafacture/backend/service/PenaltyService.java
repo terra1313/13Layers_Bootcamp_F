@@ -2,28 +2,24 @@ package com.aquafacture.backend.service;
 
 import com.aquafacture.backend.domain.Invoice;
 import com.aquafacture.backend.domain.InvoiceStatus;
-import com.aquafacture.backend.domain.PenaltyBase;
 import com.aquafacture.backend.domain.TenantSettings;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
 /**
  * Moteur de calcul des pénalités de retard.
  *
- * <p>Règle appliquée : à partir de la date limite de paiement, chaque période complète de
- * {@code penaltyPeriodDays} jours (10 jours par défaut) déclenchent un palier de pénalité
- * correspondant à {@code penaltyRate} % de la base de calcul. La base est soit le montant
- * total de la facture, soit le solde restant dû, selon le réglage
- * {@link PenaltyBase}. Le nombre de paliers peut être plafonné par
- * {@code penaltyMaxPeriods}.</p>
+ * <p>Règle appliquée : l'administrateur définit un montant fixe par organisation.
+ * Dès que la date limite de paiement est dépassée, ce montant est dû pour le mois
+ * courant, puis une fois à chaque nouvelle échéance mensuelle. Le champ
+ * {@code periods} du résultat compte ces mois de retard.</p>
  *
- * <p>Exemple (2 % par palier de 10 jours, base « solde restant dû ») : une facture de
- * 10 000 FCFA dont la date limite est dépassée de 25 jours tombe en retard de 2 périodes,
- * soit une pénalité de 200 FCFA (2 × 2 % × 10 000).</p>
+ * <p>Exemple (montant fixe de 1 000 FCFA) : une facture dont la date limite est le
+ * 15 janvier et réglée le 20 janvier supporte 1 000 FCFA ; réglée le 20 mars,
+ * elle supporte 3 000 FCFA (janvier, février et mars).</p>
  */
 @Service
 public class PenaltyService {
@@ -48,13 +44,9 @@ public class PenaltyService {
      */
     public PenaltyResult compute(Invoice invoice, TenantSettings settings, LocalDate today) {
         BigDecimal baseTotal = baseTotal(invoice);
-        BigDecimal balanceBeforePenalty = baseTotal.subtract(invoice.getAmountPaid());
-        if (balanceBeforePenalty.signum() < 0) {
-            balanceBeforePenalty = BigDecimal.ZERO;
-        }
 
         int daysOverdue = 0;
-        int periods = 0;
+        int monthsOverdue = 0;
         BigDecimal penaltyAmount = BigDecimal.ZERO;
 
         boolean eligible = invoice.getStatus() == InvoiceStatus.PENDING_PAYMENT
@@ -63,20 +55,11 @@ public class PenaltyService {
         if (eligible && invoice.getDueDate() != null) {
             daysOverdue = (int) ChronoUnit.DAYS.between(invoice.getDueDate(), today);
             if (daysOverdue > 0) {
-                int periodDays = Math.max(1, settings.getPenaltyPeriods());
-                periods = daysOverdue / periodDays;
-                Integer maxPeriods = settings.getPenaltyMaxPeriods();
-                if (maxPeriods != null) {
-                    periods = Math.min(periods, maxPeriods);
-                }
-                if (periods > 0) {
-                    BigDecimal base = settings.getPenaltyBase() == PenaltyBase.TOTAL
-                            ? baseTotal
-                            : balanceBeforePenalty;
-                    BigDecimal rate = settings.getPenaltyRate().divide(new BigDecimal("100"), 6, RoundingMode.HALF_UP);
-                    penaltyAmount = base.multiply(rate)
-                            .multiply(BigDecimal.valueOf(periods))
-                            .setScale(2, RoundingMode.HALF_UP);
+                // Le premier mois de retard est dû dès le lendemain de l'échéance.
+                monthsOverdue = (int) ChronoUnit.MONTHS.between(invoice.getDueDate(), today) + 1;
+                BigDecimal fixedAmount = settings.getPenaltyMonthlyAmount();
+                if (fixedAmount != null && fixedAmount.signum() > 0) {
+                    penaltyAmount = fixedAmount.multiply(BigDecimal.valueOf(monthsOverdue));
                 }
             }
         }
@@ -84,7 +67,7 @@ public class PenaltyService {
         BigDecimal netTotal = baseTotal.add(penaltyAmount);
         BigDecimal balance = netTotal.subtract(invoice.getAmountPaid());
 
-        return new PenaltyResult(daysOverdue, periods, penaltyAmount, baseTotal, netTotal, balance);
+        return new PenaltyResult(daysOverdue, monthsOverdue, penaltyAmount, baseTotal, netTotal, balance);
     }
 
     /** Montant de la facture hors pénalité (sous-total + taxe). */
