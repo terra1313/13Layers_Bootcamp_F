@@ -157,7 +157,8 @@ public class DemoDataInitializer implements ApplicationRunner {
         settings.setFixedFee(new BigDecimal("500.00"));
         settings.setMeterMaintenanceFee(new BigDecimal("1000.00"));
         settings.setTaxRate(BigDecimal.ZERO);
-        settings.setPenaltyMonthlyAmount(new BigDecimal("1000.00"));
+        settings.setPenaltyRate(new BigDecimal("2.00"));
+        settings.setPenaltyPeriodDays(10);
         settings.setPaymentDelayDays(30);
         settings.setInvoicePrefix("FA");
         settings.setReceiptPrefix("REC");

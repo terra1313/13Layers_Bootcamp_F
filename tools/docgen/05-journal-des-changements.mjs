@@ -1,7 +1,7 @@
 import { saveDocument, h1, h2, h3, p, bullet, table, callout, numbered, spacer, rich } from './lib.mjs';
 
-const VERSION = '1.2';
-const DATE = '20 novembre 2026';
+const VERSION = '1.1';
+const DATE = '13 novembre 2026';
 const AUTHOR = 'Équipe projet AquaFacture';
 
 const body = [
@@ -17,11 +17,11 @@ const body = [
       "se comporte d'une certaine manière.",
   ),
   callout(
-    'Ce qui a changé depuis la version 1.1',
-    "L'inscription en libre-service crée une organisation et son administrateur depuis la page de " +
-      "connexion. Le rapport mensuel est désormais générable en PDF à la demande. L'interface ne " +
-      "propose plus que le rôle administrateur, les confirmations passent par des modales intégrées, " +
-      "et tous les écrans ont été contrôlés sur petit écran. Le scénario API couvre 26 vérifications.",
+    'Ce qui a changé depuis la version 1.0',
+    "Le back-end est désormais complet et validé de bout en bout. L'interface Angular couvre tous les " +
+      "écrans prévus, du tableau de bord aux paramètres. La chaîne de facturation, d'encaissement, de " +
+      "pénalité et d'impression a été testée sur l'API réelle. Il reste à poursuivre les tests " +
+      "d'ergonomie et à préparer la mise en production.",
   ),
   spacer(),
 
@@ -42,7 +42,7 @@ const body = [
       [
         'Sprint 1 — back-end',
         'Domaine, sécurité JWT, services métier, API REST, PDF, migrations, données de démonstration.',
-        '76 fichiers source, application démarrée, 26 vérifications API au vert.',
+        '76 fichiers source, application démarrée, 25 vérifications API au vert.',
       ],
       [
         'Sprint 2 — interface',
@@ -58,11 +58,6 @@ const body = [
         'Stabilisation',
         'Corrections de connexion, de numérotation, de suppression, test de pénalité sur facture en retard.',
         'Build de production réussi, proxy de développement opérationnel.',
-      ],
-      [
-        'Version 1.2',
-        'Inscription, rapport mensuel PDF, rôle administrateur unique, modales de validation, responsive.',
-        'API validée en 26 points, écrans contrôlés de 320 à 1440 px.',
       ],
     ],
     { widths: [14, 50, 36] },
@@ -127,13 +122,12 @@ const body = [
       "montant, un solde ou une pénalité. Chaque contrôle important est refait côté serveur.",
   ),
   bullet("Authentification JWT, mots de passe hachés, rôles et permissions par endpoint."),
-  bullet("Inscription publique : organisation, paramètres par défaut et compte administrateur créés en une transaction, puis connexion immédiate."),
   bullet("Gestion des clients : création, modification, blocage, réactivation, suppression protégée."),
   bullet("Gestion des compteurs : un seul client par compteur, entretien à six mois, suppression refusée si affecté."),
   bullet("Relevés : index précédent et actuel, consommation calculée, contrôle de cohérence."),
   bullet("Factures : brouillon, mise en paiement, annulation, suppression encadrée, totaux et lignes détaillées."),
   bullet("Encaissements : règlements partiels ou totaux, reçus PDF, passage automatique en payée."),
-  bullet("Rapports : consommation mensuelle de tous les clients, bilan global par client sur une période libre, PDF mensuel généré côté serveur."),
+  bullet("Rapports : consommation mensuelle de tous les clients, bilan global par client sur une période libre."),
   bullet("Tâche planifiée quotidienne : bascule des factures en impayé et recalcul des pénalités."),
 
   h2('4.2. La règle de pénalité, expliquée simplement'),
@@ -160,16 +154,15 @@ const body = [
       "création, modification, suppression, changement de statut.",
   ),
   table(
-    ['Rôle proposé dans l’interface', 'Ce qu’il peut faire'],
+    ['Rôle', 'Ce qu’il peut faire'],
     [
       ['Administrateur plateforme', 'Gérer les organisations et les comptes de la plateforme.'],
-      ['Administrateur d’organisation', 'Gérer les clients, les tarifs, les utilisateurs et les rapports de son organisation.'],
+      ['Administrateur d’organisation', 'Gérer les clients, les tarifs, les utilisateurs de son organisation.'],
+      ['Comptable', 'Facturer, encaisser, consulter les rapports.'],
+      ['Agent', 'Saisir les relevés et consulter les fiches clients.'],
+      ['Lecteur', 'Consulter sans modifier.'],
     ],
     { widths: [30, 70] },
-  ),
-  p(
-    "Les autres rôles historiques de l'API ne sont plus proposés à la création d'un compte : " +
-      "l'interface crée uniquement des administrateurs rattachés à leur organisation.",
   ),
   spacer(),
 
@@ -185,20 +178,20 @@ const body = [
   bullet("Six couleurs d'accent au choix, appliquées instantanément."),
   bullet("Traduction français / anglais à l'exécution, sans rechargement."),
   bullet("Densité d'affichage confortable ou compacte."),
-  bullet("Mise en page responsive, lisible sur ordinateur, tablette et téléphone dès 320 px."),
+  bullet("Mise en page responsive, lisible sur ordinateur comme sur tablette."),
 
   h2('5.2. Les écrans livrés'),
   table(
     ['Écran', 'Contenu principal'],
     [
-      ['Connexion', 'Onglets Connexion et Inscription, code d’organisation, identifiant, mot de passe, aide à la saisie.'],
+      ['Connexion', 'Code d’organisation, identifiant, mot de passe, aide à la saisie.'],
       ['Tableau de bord', 'Cartes de synthèse, courbe sur douze mois, répartition par statut, gros consommateurs, factures en retard.'],
       ['Clients', 'Liste, recherche, filtres, fiche détaillée, formulaire, blocage et réactivation.'],
       ['Compteurs', 'Parc, statut, affectation, entretien, historique.'],
       ['Relevés', 'Saisie par compteur, index précédent pré-rempli, consommation calculée, contrôle d’erreur.'],
       ['Factures', 'Liste filtrable, formulaire avec aperçu des totaux, détail, mise en paiement, annulation, PDF.'],
       ['Encaissements', 'Saisie d’un règlement, reçu PDF, historique par facture.'],
-      ['Rapports', 'Onglet mensuel, onglet bilan par client, rapport mensuel PDF, exports CSV, classement par consommation.'],
+      ['Rapports', 'Onglet mensuel, onglet bilan par client, exports CSV, classement par consommation.'],
       ['Paramètres', 'Tarifs, frais, pénalités, numérotation, identité des documents, aperçu immédiat.'],
       ['Utilisateurs', 'Comptes de l’organisation, rôles, réinitialisation de mot de passe.'],
       ['Organisations', 'Réservé à la plateforme : création, activation, statistiques par organisation.'],
@@ -211,9 +204,7 @@ const body = [
   bullet("Le code d’organisation est vérifié avant la connexion, avec un message clair s’il est inconnu."),
   bullet("La casse du code n’a plus d’importance : SAHEL, sahel et Sahel ouvrent la même porte."),
   bullet("Les montants sont arrondis à l’unité et affichés avec le séparateur local."),
-  bullet("Les actions sensibles demandent une confirmation et proposent une explication."),
-  bullet("Les confirmations et les saisies courtes passent par une modale intégrée, accessible au clavier."),
-  bullet("Sur petit écran, les tableaux deviennent des fiches avec des libellés devant chaque valeur."),
+  bullet("Les actions destructrices demandent une confirmation et proposent une explication."),
   bullet("Les erreurs du serveur sont traduites en phrases utiles, pas en codes techniques."),
   spacer(),
 
@@ -275,26 +266,6 @@ const body = [
         'Quelques pipes et directives manquaient dans les nouveaux écrans.',
         'Le build de production passe sans erreur, avec seulement des avertissements nettoyés.',
       ],
-      [
-        'Rôles proposés',
-        'Tous les rôles de l’API étaient affichés dans la gestion des utilisateurs.',
-        'Seul le rôle administrateur reste proposé ; le rôle est forcé côté serveur et à l’envoi du formulaire.',
-      ],
-      [
-        'Dialogues de validation',
-        'Les confirmations et les mots de passe utilisaient window.confirm et window.prompt.',
-        'Une modale globale, traduite et utilisable au clavier, remplace les boîtes natives.',
-      ],
-      [
-        'Rapport mensuel',
-        'La consommation mensuelle ne pouvait être qu’un tableau ou un export CSV.',
-        'Un PDF paginé, à l’en-tête de l’organisation, est généré à la demande par le back-end.',
-      ],
-      [
-        'Petits écrans',
-        'Les tableaux débordaient horizontalement sur téléphone.',
-        'Les colonnes deviennent des fiches libellées ; aucun débordement mesuré de 320 à 1440 px.',
-      ],
     ],
     { widths: [22, 39, 39] },
   ),
@@ -303,14 +274,13 @@ const body = [
   h1('7. Vérifications menées'),
   h2('7.1. Test de bout en bout de l’API'),
   p(
-    "Un scénario complet de 26 vérifications a été exécuté sur l'API réelle, avec un vrai jeton et " +
-      "la vraie base. Il couvre le parcours d'un gestionnaire, du paramétrage jusqu'à l'impression.",
+    "Un scénario complet a été exécuté sur l'API réelle, avec un vrai jeton et la vraie base. Il couvre " +
+      "le parcours d'un gestionnaire, du paramétrage jusqu'à l'impression.",
   ),
   table(
     ['Vérification', 'Résultat'],
     [
       ['Connexion des trois profils de démonstration', 'OK'],
-      ['Inscription d’une organisation et connexion immédiate', 'OK, données de test supprimées'],
       ['Lecture et mise à jour des paramètres', 'OK'],
       ['Création, modification, entretien et suppression d’un compteur', 'OK'],
       ['Refus d’une double affectation de compteur', 'OK'],
@@ -319,7 +289,6 @@ const body = [
       ['Création, mise en paiement, encaissement et passage en payée', 'OK'],
       ['Génération du PDF de facture et du reçu', 'OK'],
       ['Tableau de bord, rapport mensuel et rapport par client', 'OK'],
-      ['PDF mensuel : en-tête, tableau, totaux et pied de page', 'OK, texte et colonnes contrôlés'],
       ['Liste des utilisateurs', 'OK'],
       ['Pénalité après 25 jours de retard', '2 paliers, 120 FCFA, total 3 120 FCFA'],
       ['Nettoyage des données de test', 'OK'],
@@ -332,7 +301,6 @@ const body = [
   bullet("Application démarrée en profil dev : Tomcat sur le port 8080, contexte /api, migrations appliquées."),
   bullet("Front-end : npm run build, build de production réussi, tous les écrans en chargement différé."),
   bullet("Serveur de développement : proxy /api vers le back-end, connexion réelle vérifiée depuis le port 4200."),
-  bullet("Interface : aucun débordement horizontal mesuré à 320, 390, 768 et 1440 px sur les écrans principaux, les détails et les modales."),
   spacer(),
 
   h1('8. Ce qui reste à faire'),

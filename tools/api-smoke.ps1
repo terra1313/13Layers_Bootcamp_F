@@ -127,10 +127,6 @@ $monthly = Call 'Get' '/reports/monthly-consumption?year=2026&month=10' $null $t
 Check 'monthly consumption' ($monthly.Count -ge 1) ("rows=" + $monthly.Count)
 $global = Call 'Get' '/reports/consumption-by-client?from=2026-01-01&to=2026-12-31' $null $token
 Check 'consumption by client' ($global.consumerCount -ge 1) ("clients=" + $global.consumerCount + " conso=" + $global.totalConsumption + " facture=" + $global.totalBilled)
-$monthlyPdfPath = Join-Path $env:TEMP 'test-monthly-report.pdf'
-Invoke-WebRequest -Uri "$base/reports/monthly-consumption/pdf?year=2026&month=10" -Headers @{ Authorization = "Bearer $token" } -OutFile $monthlyPdfPath -TimeoutSec 40
-$monthlyPdfSize = (Get-Item $monthlyPdfPath).Length
-Check 'monthly report pdf' ($monthlyPdfSize -gt 1500) ("size=" + $monthlyPdfSize + " -> " + $monthlyPdfPath)
 
 # 10. Lists and filters
 $page = Call 'Get' '/consumers?search=Automate&size=10' $null $token

@@ -1,5 +1,6 @@
 package com.aquafacture.backend.web.dto;
 
+import com.aquafacture.backend.domain.PenaltyBase;
 import com.aquafacture.backend.security.Role;
 
 import java.math.BigDecimal;
@@ -22,7 +23,10 @@ public final class SettingsDtos {
             BigDecimal discountAmount,
             BigDecimal taxRate,
             String taxLabel,
-            BigDecimal penaltyMonthlyAmount,
+            BigDecimal penaltyRate,
+            int penaltyPeriodDays,
+            PenaltyBase penaltyBase,
+            Integer penaltyMaxPeriods,
             int paymentDelayDays,
             String invoicePrefix,
             String receiptPrefix,
@@ -44,7 +48,10 @@ public final class SettingsDtos {
             BigDecimal discountAmount,
             BigDecimal taxRate,
             String taxLabel,
-            BigDecimal penaltyMonthlyAmount,
+            BigDecimal penaltyRate,
+            Integer penaltyPeriodDays,
+            PenaltyBase penaltyBase,
+            Integer penaltyMaxPeriods,
             Integer paymentDelayDays,
             String invoicePrefix,
             String receiptPrefix,

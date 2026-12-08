@@ -335,7 +335,7 @@ public class InvoiceService {
         invoice.setConsumptionAmount(consumptionAmount);
         invoice.setSubtotal(subtotal);
         invoice.setTaxAmount(taxAmount);
-        invoice.setPenaltyRate(BigDecimal.ZERO);
+        invoice.setPenaltyRate(settings.getPenaltyRate());
         invoice.setTotalAmount(subtotal.add(taxAmount));
         invoice.setBalance(invoice.getTotalAmount().subtract(invoice.getAmountPaid() == null
                 ? BigDecimal.ZERO : invoice.getAmountPaid()));
