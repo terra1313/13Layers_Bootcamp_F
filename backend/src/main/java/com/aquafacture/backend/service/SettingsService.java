@@ -73,26 +73,9 @@ public class SettingsService {
         if (request.taxLabel() != null) {
             settings.setTaxLabel(request.taxLabel().isBlank() ? null : request.taxLabel().trim());
         }
-        if (request.penaltyRate() != null) {
-            if (request.penaltyRate().signum() < 0) {
-                throw new BusinessException("Le taux de pénalité ne peut pas être négatif.");
-            }
-            settings.setPenaltyRate(request.penaltyRate());
-        }
-        if (request.penaltyPeriodDays() != null) {
-            if (request.penaltyPeriodDays() < 1) {
-                throw new BusinessException("La période de pénalité doit être d'au moins un jour.");
-            }
-            settings.setPenaltyPeriodDays(request.penaltyPeriodDays());
-        }
-        if (request.penaltyBase() != null) {
-            settings.setPenaltyBase(request.penaltyBase());
-        }
-        if (request.penaltyMaxPeriods() != null) {
-            if (request.penaltyMaxPeriods() < 0) {
-                throw new BusinessException("Le nombre maximal de périodes de pénalité ne peut pas être négatif.");
-            }
-            settings.setPenaltyMaxPeriods(request.penaltyMaxPeriods());
+        if (request.penaltyMonthlyAmount() != null) {
+            settings.setPenaltyMonthlyAmount(nonNegative(request.penaltyMonthlyAmount(),
+                    "Le montant mensuel de pénalité"));
         }
         if (request.paymentDelayDays() != null) {
             if (request.paymentDelayDays() < 0) {

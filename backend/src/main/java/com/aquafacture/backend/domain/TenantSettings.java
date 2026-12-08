@@ -3,8 +3,6 @@ package com.aquafacture.backend.domain;
 import com.aquafacture.backend.common.domain.TenantEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
@@ -16,10 +14,8 @@ import java.math.BigDecimal;
  * compteur, pénalités de retard, taxes) et l'identité visuelle des documents imprimés
  * (logo, couleurs, mentions, pied de page).</p>
  *
- * <p>La règle de pénalité : tous les {@code penalty_period_days} jours dépassant la date
- * limite de paiement, un palier de pénalité est appliqué. Le nombre de paliers est
- * {@code floor(jours_de_retard / penalty_period_days)}, plafonné par
- * {@code penalty_max_periods} lorsqu'il est renseigné.</p>
+ * <p>La règle de pénalité : un montant fixe, défini par l'administrateur, est appliqué
+ * une fois par mois entier écoulé après la date limite de paiement de la facture.</p>
  */
 @Entity
 @Table(name = "tenant_settings")
@@ -50,18 +46,8 @@ public class TenantSettings extends TenantEntity {
 
     // ---------------------------------------------------------------- Pénalités
 
-    @Column(name = "penalty_rate", nullable = false, precision = 6, scale = 2)
-    private BigDecimal penaltyRate = new BigDecimal("2.00");
-
-    @Column(name = "penalty_period_days", nullable = false)
-    private int penaltyPeriodDays = 10;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "penalty_base", nullable = false, length = 20)
-    private PenaltyBase penaltyBase = PenaltyBase.BALANCE;
-
-    @Column(name = "penalty_max_periods")
-    private Integer penaltyMaxPeriods;
+    @Column(name = "penalty_monthly_amount", nullable = false, precision = 14, scale = 2)
+    private BigDecimal penaltyMonthlyAmount = BigDecimal.ZERO;
 
     // ---------------------------------------------------------------- Cycle de facturation
 
@@ -162,36 +148,12 @@ public class TenantSettings extends TenantEntity {
         this.taxLabel = taxLabel;
     }
 
-    public BigDecimal getPenaltyRate() {
-        return penaltyRate;
+    public BigDecimal getPenaltyMonthlyAmount() {
+        return penaltyMonthlyAmount;
     }
 
-    public void setPenaltyRate(BigDecimal penaltyRate) {
-        this.penaltyRate = penaltyRate;
-    }
-
-    public int getPenaltyPeriods() {
-        return penaltyPeriodDays;
-    }
-
-    public void setPenaltyPeriodDays(int penaltyPeriodDays) {
-        this.penaltyPeriodDays = penaltyPeriodDays;
-    }
-
-    public PenaltyBase getPenaltyBase() {
-        return penaltyBase;
-    }
-
-    public void setPenaltyBase(PenaltyBase penaltyBase) {
-        this.penaltyBase = penaltyBase;
-    }
-
-    public Integer getPenaltyMaxPeriods() {
-        return penaltyMaxPeriods;
-    }
-
-    public void setPenaltyMaxPeriods(Integer penaltyMaxPeriods) {
-        this.penaltyMaxPeriods = penaltyMaxPeriods;
+    public void setPenaltyMonthlyAmount(BigDecimal penaltyMonthlyAmount) {
+        this.penaltyMonthlyAmount = penaltyMonthlyAmount;
     }
 
     public int getPaymentDelayDays() {

@@ -1,7 +1,7 @@
 import { saveDocument, h1, h2, h3, p, bullet, table, callout, code, numbered, spacer } from './lib.mjs';
 
-const VERSION = '1.0';
-const DATE = '22 octobre 2026';
+const VERSION = '1.1';
+const DATE = '20 novembre 2026';
 const AUTHOR = 'Équipe projet AquaFacture';
 
 const body = [
@@ -39,7 +39,7 @@ const body = [
     '├── domain/        entités et dépôts du métier (client, compteur, relevé, facture…)',
     '├── service/       règles métier : facturation, pénalités, encaissements, rapports',
     '├── web/           contrôleurs REST et objets d’échange (DTO)',
-    '└── pdf/           génération des factures et des reçus',
+    '└── pdf/           génération des factures, des reçus et du rapport mensuel',
   ]),
   h2('2.2. Cycle d’une requête'),
   numbered("Le navigateur appelle l’API avec un jeton JWT dans l’en-tête Authorization."),
@@ -102,19 +102,27 @@ const body = [
       "mot de passe. Le code d'organisation évite qu'un même identifiant existe dans deux forages " +
       "et permet à un utilisateur de savoir immédiatement s'il s'adresse au bon endroit.",
   ),
+  p(
+    "L'inscription est une transaction unique : le code est normalisé en slug, l'organisation est " +
+      "créée avec une devise XOF et une langue française par défaut, les paramètres sont initialisés, " +
+      "puis un compte TENANT_ADMIN reçoit un JWT sans étape intermédiaire. Un code déjà pris est " +
+      "refusé avec le statut 409.",
+  ),
   h2('4.2. Rôles et permissions'),
   table(
     ['Rôle', 'Usage', 'Droits principaux'],
     [
       ['SUPER_ADMIN', 'Exploitant de la plateforme', 'Créer et désactiver les organisations. Aucun accès aux données métier d’une organisation sans y être rattaché.'],
       ['TENANT_ADMIN', 'Propriétaire du forage', 'Tout, y compris les paramètres, les utilisateurs et la personnalisation.'],
-      ['ACCOUNTANT', 'Comptable / caissier', 'Factures, encaissements, rapports, impression. Pas de paramètres ni de comptes.'],
-      ['AGENT', 'Agent de terrain', 'Clients, compteurs, relevés, consultation des factures.'],
-      ['VIEWER', 'Lecture seule', 'Consultation des tableaux de bord et rapports.'],
     ],
   ),
+  p(
+    "L'interface de gestion des utilisateurs ne propose que TENANT_ADMIN : les rôles ACCOUNTANT, " +
+      "AGENT et VIEWER restent connus de l'API pour des raisons de compatibilité, mais ne sont plus " +
+      "attribuables depuis l'application. Le rôle est forcé lors de la création et de la modification.",
+  ),
   h2('4.3. Protection des points d’entrée'),
-  bullet("Les points d’entrée /auth/login et /auth/tenant-code sont publics ; tout le reste exige un jeton."),
+  bullet("Les points d’entrée /auth/login, /auth/register et /auth/tenant-code sont publics ; tout le reste exige un jeton."),
   bullet("Les routes d’administration des organisations sont réservées au rôle SUPER_ADMIN."),
   bullet("Les routes de paramètres et de comptes sont réservées à SUPER_ADMIN et TENANT_ADMIN."),
   bullet("Les suppressions sont réservées aux rôles habilités, via des annotations @PreAuthorize."),
@@ -199,6 +207,7 @@ const body = [
     ['Méthode et chemin', 'Description'],
     [
       ['POST /auth/login', 'Connexion ; renvoie le jeton, le profil et l’organisation.'],
+      ['POST /auth/register', 'Inscription ; crée organisation, paramètres et administrateur, puis renvoie un JWT.'],
       ['GET /auth/me', 'Profil de l’utilisateur connecté.'],
       ['PUT /auth/preferences', 'Langue, thème et couleur d’accent.'],
       ['POST /auth/password', 'Changement de mot de passe.'],
@@ -224,6 +233,7 @@ const body = [
       ['GET /payments/{id}/receipt', 'Reçu imprimable (A5).'],
       ['GET /reports/dashboard', 'Indicateurs et séries du tableau de bord.'],
       ['GET /reports/monthly-consumption', 'Consommation mensuelle de tous les clients.'],
+      ['GET /reports/monthly-consumption/pdf', 'Rapport mensuel imprimable (A4), paramètres year et month.'],
       ['GET /reports/consumption-by-client', 'Rapport global par client sur une période.'],
       ['GET /settings', 'Paramètres de l’organisation.'],
       ['PUT /settings', 'Mise à jour des paramètres.'],
@@ -252,6 +262,7 @@ const body = [
   ),
   bullet("Facture A4 : en-tête avec logo et coordonnées, informations du client, détail des lignes, pénalités, règlements, solde, mentions."),
   bullet("Reçu A5 : numéro, date, client, facture concernée, montant en chiffres et en lettres, mode de règlement."),
+  bullet("Rapport mensuel A4 : en-tête organisation, synthèse, tableau par client, totaux et pied de page numéroté ; libellés FR/EN selon la langue des paramètres."),
   bullet("La couleur d’accent et le logo proviennent des paramètres de l’organisation."),
   bullet("Le montant en lettres est produit par un utilitaire interne, sans dépendance externe."),
   spacer(),
@@ -312,6 +323,8 @@ const body = [
   h1('10. Qualité et limites connues'),
   h2('10.1. Ce qui est vérifié'),
   bullet("Les calculs de totaux, de soldes et de pénalités sont couverts par des tests unitaires."),
+  bullet("Le scénario API tools/api-smoke.ps1 couvre 26 points, dont l’inscription et le PDF mensuel."),
+  bullet("Les écrans principaux sont contrôlés à 320, 390, 768 et 1440 px, sans débordement horizontal."),
   bullet("Les règles d’accès sont vérifiées par des tests d’intégration sur les points d’entrée sensibles."),
   bullet("Le schéma est validé au démarrage par Hibernate (ddl-auto=validate) en profil PostgreSQL."),
   bullet("Les migrations sont rejouées sur une base vide avant chaque livraison."),

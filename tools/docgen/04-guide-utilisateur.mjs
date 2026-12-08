@@ -1,7 +1,7 @@
 import { saveDocument, h1, h2, h3, p, bullet, table, callout, numbered, spacer } from './lib.mjs';
 
-const VERSION = '1.0';
-const DATE = '22 octobre 2026';
+const VERSION = '1.1';
+const DATE = '20 novembre 2026';
 const AUTHOR = 'Équipe projet AquaFacture';
 
 const body = [
@@ -26,6 +26,15 @@ const body = [
     "Si le message indique que le code d'organisation est inconnu, vérifiez l'orthographe avant " +
       "d'appeler l'administrateur : c'est la cause la plus fréquente.",
   ),
+  h2('1.2. Créer son organisation'),
+  numbered("Sur l'écran de connexion, choisissez l'onglet « S'inscrire »."),
+  numbered("Saisissez le nom de votre forage. Le code d'organisation est proposé automatiquement ; vous pouvez le remplacer."),
+  numbered("Renseignez votre nom, votre identifiant, un mot de passe d'au moins huit caractères et sa confirmation."),
+  numbered("Validez : l'organisation, ses paramètres et votre compte administrateur sont créés, et vous arrivez directement sur le tableau de bord."),
+  p(
+    "Le code doit contenir au moins trois caractères, en minuscules, avec des tirets entre les mots. " +
+      "Il servira ensuite à vous connecter et à vos collaborateurs. Choisissez-le donc court et facile à dicter.",
+  ),
   spacer(),
   h1('2. Se repérer dans l’application'),
   p("Le menu de gauche donne accès aux six espaces de travail, dans l'ordre du quotidien :"),
@@ -38,8 +47,10 @@ const body = [
       ['Relevés', 'Saisie des index et calcul de la consommation.', 'À chaque tournée de relevé.'],
       ['Factures', 'Création, mise en paiement, impression, annulation.', 'Après les relevés.'],
       ['Encaissements', 'Règlements et reçus.', 'À chaque versement d’un client.'],
-      ['Rapports', 'Consommation mensuelle et bilan par client.', 'En fin de mois, ou pour préparer une réunion.'],
+      ['Rapports', 'Consommation mensuelle, bilan par client et PDF mensuel.', 'En fin de mois, ou pour préparer une réunion.'],
       ['Paramètres', 'Frais, pénalités, numérotation, logo, couleur.', 'Au démarrage, puis quand les tarifs changent.'],
+      ['Utilisateurs', 'Comptes administrateurs de l’organisation.', 'Quand une personne rejoint la gestion du forage.'],
+      ['Profil', 'Mot de passe et préférences d’affichage.', 'À la prise en main, puis quand besoin.'],
     ],
   ),
   p(
@@ -205,6 +216,14 @@ const body = [
     "Choisissez un client et une période : l'application affiche son nombre de factures, sa " +
       "consommation totale, sa moyenne mensuelle, le montant facturé, encaissé et son solde. C'est " +
       "le document à sortir lorsqu'un client conteste sa situation.",
+  ),
+  h2('9.3. Générer le rapport mensuel en PDF'),
+  numbered("Dans l'onglet du rapport mensuel, choisissez l'année et le mois souhaités."),
+  numbered("Cliquez sur « Générer le rapport PDF »."),
+  numbered("Le fichier est téléchargé par votre navigateur ; vous pouvez l'imprimer ou le transmettre à vos associés."),
+  p(
+    "Le PDF reprend le nom de votre organisation, la période, une synthèse, le détail par client, " +
+      "les totaux et un pied de page numéroté. Les libellés suivent la langue choisie dans les paramètres.",
   ),
   spacer(),
   h1('10. Les paramètres'),

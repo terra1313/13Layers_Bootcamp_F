@@ -218,8 +218,7 @@ public class InvoicePdfService {
         if (invoice.penaltyPeriods() > 0 && invoice.penaltyAmount() != null
                 && invoice.penaltyAmount().signum() > 0) {
             PdfPCell designation = new PdfPCell(new Phrase(
-                    "Pénalité de retard (" + invoice.penaltyPeriods() + " période(s) de "
-                            + "10 jours — " + MoneyUtils.formatPercent(invoice.penaltyRate()) + ")", BODY));
+                    "Pénalité de retard (" + invoice.penaltyPeriods() + " mois)", BODY));
             designation.setPadding(5);
             table.addCell(designation);
             table.addCell(emptyCell());

@@ -38,7 +38,7 @@ paramétrable (taux, base : solde ou total, plafond). Bascule automatique en imp
 **Encaissements** — règlements partiels ou totaux, reçu PDF, passage automatique en payée.
 
 **Rapports** — consommation mensuelle de tous les clients, bilan global par client sur une période
-libre, exports CSV.
+libre, rapport mensuel PDF généré à la demande, exports CSV.
 
 **Tableau de bord** — chiffres clés, courbe sur douze mois, répartition par statut, plus gros
 consommateurs, factures en retard.
@@ -46,8 +46,14 @@ consommateurs, factures en retard.
 **Personnalisation** — thème clair/sombre, six couleurs d'accent, densité d'affichage, français et
 anglais, logo et identité des documents.
 
-**Administration** — utilisateurs et rôles par organisation, gestion des organisations pour la
-plateforme, changement de mot de passe.
+**Administration** — comptes administrateurs par organisation, gestion des organisations pour la
+plateforme, changement de mot de passe. Seul le rôle administrateur est proposé dans l'interface.
+
+**Inscription** — depuis la page de connexion, création de son organisation et de son compte
+administrateur en quelques champs, avec connexion immédiate.
+
+**Ergonomie** — interfaces responsives jusqu'au téléphone, tableaux lisibles en fiches sur petit
+écran, confirmations et saisies courtes dans des modales au lieu des boîtes natives du navigateur.
 
 ## Architecture
 
@@ -143,8 +149,10 @@ Get-NetTCPConnection -LocalPort 8080 -State Listen | Stop-Process
 | Forage Kara | `forage-kara` | `kara` | `Kara@123` |
 | Plateforme | _(vide)_ | `admin` | `Admin@123` |
 
-Le code d'organisation est insensible à la casse. Ces comptes sont réservés à la démonstration :
-désactivez-les ou changez leurs mots de passe avant toute mise en production.
+Le code d'organisation est insensible à la casse. L'onglet « S'inscrire » permet aussi de créer une
+nouvelle organisation : le code est proposé automatiquement à partir du nom, puis reste modifiable.
+Ces comptes sont réservés à la démonstration : désactivez-les ou changez leurs mots de passe avant
+toute mise en production.
 
 ## Structure du dépôt
 
@@ -179,7 +187,12 @@ node build-all.mjs
 
 - Compilation back-end : `.\mvnw.cmd -o -B -DskipTests package`
 - Compilation interface : `npm run build`
-- Test API de bout en bout : `.\tools\api-smoke.ps1` (scénario de 25 vérifications, back-end démarré)
+- Test API de bout en bout : `.\tools\api-smoke.ps1` (scénario de 26 vérifications, back-end démarré)
+- Inscription : organisation de test créée puis entièrement supprimée après vérification du JWT.
+- Rapport mensuel PDF : génération pour une période donnée, contrôle du contenu par extraction de
+  texte et ajustement des largeurs de colonnes.
+- Interface : contrôle automatisé du navigateur à 320, 390, 768 et 1440 px sur les principaux
+  écrans, sans débordement horizontal ; modales et formulaire d'inscription vérifiés.
 - Test de pénalité : facture avec date limite passée de 25 jours, taux 2 %, périodicité 10 jours
   → 2 paliers, pénalité de 2 × 2 % du solde.
 
